@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>I Proved 30 Theorems in Lean 4 for 3-Bit Quantization. Then GSM8K Dropped 4%.</title>
+  <meta name="description" content="How a negative result on Multi-LUT 3-bit quantization exposed top-1 logit margin erosion and led to SHq-OPKL: a 3.125-bit, 16-byte LUT quantizer that beats 4-bit and llama.cpp Q3_K_M on reasoning.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap" rel="stylesheet">
+  <style>
+/* ============================================================================
+   WORLD_BIBLE: Brass Observatory (Midnight Dome <-> Engraved Star Atlas)
+   Strict 3-channel observatory chromatic lock: Brass / Cyan-Teal / Vermilion-Rust.
+   Zero off-world emerald/mint/purple hues anywhere in the DOM or SVG charts.
+   ============================================================================ */
+:root {
+  color-scheme: dark;
+  --art-void: #070b14;
+  --art-brass: #e2be68;
+  --art-cyan: #68c5db;
+  --art-rust: #e06d53;
+
+  --bg: #070b14;
+  --bg-elev: color-mix(in oklch, var(--art-cyan) 4%, #0c1220);
+  --surface-1: color-mix(in oklch, var(--art-cyan) 5%, #101726);
+  --surface-2: color-mix(in oklch, var(--art-brass) 7%, #141d2f);
+  --surface-inset: #080d18;
+  --hairline: color-mix(in oklch, var(--art-brass) 22%, rgba(235, 240, 248, 0.10));
+  --hairline-strong: color-mix(in oklch, var(--art-brass) 42%, rgba(235, 240, 248, 0.18));
+
+  --ink: #eef2f7;
+  --ink-body: #cfd8e5;
+  --ink-muted: #93a4bd;
+  --ink-faint: #677993;
+
+  --accent: #e2be68;
+  --accent-dim: color-mix(in oklch, #e2be68 17%, transparent);
+  --signal: #68c5db;
+  --signal-dim: color-mix(in oklch, #68c5db 15%, transparent);
+  --alert: #e06d53;
+  --alert-dim: color-mix(in oklch, #e06d53 16%, transparent);
+  --win: #68c5db;
+  --win-dim: color-mix(in oklch, #68c5db 16%, transparent);
+
+  --hero-scrim: linear-gradient(90deg, #070b14 0%, rgba(7,11,20,0.96) 44%, rgba(7,11,20,0.40) 68%, rgba(7,11,20,0.06) 100%);
+  --hero-bottom-fade: linear-gradient(to top, #070b14 0%, rgba(7,11,20,0.88) 18%, transparent 52%);
+  --plate-blend: lighten;
+  --specular-top: linear-gradient(90deg, transparent 0%, color-mix(in oklch, var(--accent) 65%, transparent) 24%, color-mix(in oklch, var(--signal) 45%, transparent) 78%, transparent 100%);
+  --reticle-stroke: rgba(226, 190, 104, 0.065);
+  --shadow-subtle: 0 18px 48px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+
+  --font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
+
+  --ease-detent: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-sm: 2px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --art-void: #f4f0e4;
+  --art-brass: #856312;
+  --art-cyan: #155f70;
+  --art-rust: #b03822;
+
+  --bg: #f4f0e4;
+  --bg-elev: #efe9d8;
+  --surface-1: #faf7ee;
+  --surface-2: #ede6d3;
+  --surface-inset: #e8e0cb;
+  --hairline: color-mix(in oklch, #121c2e 15%, transparent);
+  --hairline-strong: color-mix(in oklch, #856312 40%, rgba(18, 28, 46, 0.24));
+
+  --ink: #121c2e;
+  --ink-body: #202d42;
+  --ink-muted: #3b4b64;
+  --ink-faint: #55657e;
+
+  --accent: #856312;
+  --accent-dim: color-mix(in oklch, #856312 13%, transparent);
+  --signal: #155f70;
+  --signal-dim: color-mix(in oklch, #155f70 13%, transparent);
+  --alert: #b03822;
+  --alert-dim: color-mix(in oklch, #b03822 12%, transparent);
+  --win: #155f70;
+  --win-dim: color-mix(in oklch, #155f70 13%, transparent);
+
+  --hero-scrim: linear-gradient(90deg, #f4f0e4 0%, #f4f0e4 46%, rgba(244,240,228,0.65) 60%, rgba(244,240,228,0.04) 84%);
+  --hero-bottom-fade: linear-gradient(to top, #f4f0e4 0%, rgba(244,240,228,0.92) 18%, transparent 50%);
+  --plate-blend: multiply;
+  --specular-top: linear-gradient(90deg, transparent 0%, color-mix(in oklch, var(--accent) 55%, transparent) 26%, color-mix(in oklch, var(--signal) 38%, transparent) 78%, transparent 100%);
+  --reticle-stroke: rgba(20, 31, 51, 0.055);
+  --shadow-subtle: 0 12px 32px rgba(18, 28, 46, 0.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-body);
+  font-family: var(--font-body);
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Z-Axis Layer 1 & 2: Deep Dome Zenith Glow + Celestial Reticle Geometry (below-the-fold atmosphere!) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 86% 14%, color-mix(in oklch, var(--art-brass) 11%, transparent) 0%, transparent 65%),
+    radial-gradient(ellipse 56% 50% at 10% 78%, color-mix(in oklch, var(--art-cyan) 9%, transparent) 0%, transparent 68%),
+    repeating-radial-gradient(circle at 92% 18%, transparent 0, transparent 138px, var(--reticle-stroke) 138px, var(--reticle-stroke) 139px);
+}
+
+[data-calm="true"] .ambient-pulse { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .ambient-pulse { animation: none !important; }
+}
+
+.progress-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 95;
+  background: transparent;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--signal));
+}
+
+/* Top Observatory Telemetry Bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 1.25rem;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px) saturate(115%);
+  border-bottom: 1px solid var(--hairline);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: var(--ink);
+  min-width: 0;
+}
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--accent);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.brand-title {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  display: none;
+}
+@media (min-width: 960px) { .brand-sub { display: inline; } }
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+.obs-btn {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-1);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  padding: 0.46rem 0.72rem;
+  min-height: 36px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 120ms var(--ease-detent), background-color 120ms var(--ease-detent), color 120ms var(--ease-detent);
+}
+.obs-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+.obs-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.obs-btn[aria-pressed="true"] {
+  border-color: var(--signal);
+  color: var(--signal);
+  background: var(--signal-dim);
+}
+.mobile-toc-btn { display: none; }
+@media (max-width: 1080px) {
+  .mobile-toc-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+}
+@media (max-width: 640px) {
+  .topbar { padding: 0.55rem 0.85rem; gap: 0.5rem; }
+  .brand > span:not(.brand-mark) { display: none; }
+  .topbar-controls { gap: 0.45rem; }
+  .obs-btn { min-height: 44px; padding: 0.5rem 0.65rem; font-size: 0.7rem; }
+  .eyebrow { align-items: flex-start; }
+  .eyebrow-dot { margin-top: 0.35em; }
+}
+
+/* Mobile Slide-Over Observatory Chapter Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  background: rgba(4, 7, 14, 0.62);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease-detent);
+}
+.drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(310px, 86vw);
+  z-index: 90;
+  background: var(--surface-1);
+  border-right: 1px solid var(--hairline-strong);
+  padding: 1rem 1rem 2rem;
+  overflow-y: auto;
+  transform: translateX(-100%);
+  transition: transform 200ms var(--ease-detent);
+}
+.mobile-drawer.open { transform: translateX(0); }
+.drawer-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Hero Stage — Zero-Box Bleed Matched Polarity Diptych */
+.hero {
+  position: relative;
+  min-height: clamp(500px, 66vh, 660px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+.hero-plate {
+  position: absolute;
+  inset: 0;
+  background-position: right center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  mix-blend-mode: var(--plate-blend);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%),
+                      linear-gradient(to right, transparent 0%, transparent 32%, #000 54%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%),
+              linear-gradient(to right, transparent 0%, transparent 32%, #000 54%, #000 100%);
+  mask-composite: intersect;
+  opacity: 0.94;
+}
+.hero-plate-dark { display: block; }
+.hero-plate-light {
+  display: none;
+  background-position: calc(100% + 56px) center;
+}
+[data-theme="light"] .hero-plate-dark { display: none; }
+[data-theme="light"] .hero-plate-light { display: block; }
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--hero-scrim), var(--hero-bottom-fade);
+  pointer-events: none;
+  z-index: 1;
+}
+@media (max-width: 720px) {
+  .hero-plate {
+    background-position: 86% 20%;
+    opacity: 0.42;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  }
+  .hero::after {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 76%, transparent) 0%, color-mix(in srgb, var(--bg) 88%, transparent) 62%, var(--bg) 100%);
+  }
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  width: min(1360px, 100%);
+  margin: 0 auto;
+  padding: 3.2rem 1.5rem 2.8rem;
+}
+.hero-copy { max-width: 640px; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.95rem;
+}
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--alert);
+  display: inline-block;
+  box-shadow: 0 0 10px var(--alert);
+  flex-shrink: 0;
+}
+.hero h1 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.05rem, 4.1vw, 3.55rem);
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+.nowrap { white-space: nowrap; }
+.hero-lead {
+  font-size: clamp(0.98rem, 1.35vw, 1.1rem);
+  color: var(--ink-body);
+  margin: 0 0 1.55rem;
+  max-width: 58ch;
+}
+
+/* Telemetry KPI Strip — Strict 3-channel observatory hues + crisp full border */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.72rem;
+  margin-top: 1.4rem;
+  max-width: 740px;
+}
+@media (max-width: 720px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.kpi-card {
+  position: relative;
+  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--accent);
+  padding: 0.82rem 0.9rem;
+}
+.kpi-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(225deg, var(--accent) 0%, var(--accent) 48%, transparent 50%);
+  opacity: 0.55;
+}
+.kpi-card.sig { border-top-color: var(--signal); }
+.kpi-card.sig::after { background: linear-gradient(225deg, var(--signal) 0%, var(--signal) 48%, transparent 50%); }
+.kpi-card.alert { border-top-color: var(--alert); }
+.kpi-card.alert::after { background: linear-gradient(225deg, var(--alert) 0%, var(--alert) 48%, transparent 50%); }
+.kpi-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.kpi-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-top: 0.28rem;
+  line-height: 1.38;
+}
+
+/* Main Observatory Layout: Wide 1380px rail so 10-col Chapter 7 tables fit 100% at 1440px! */
+.shell {
+  position: relative;
+  z-index: 2;
+  width: min(1380px, 100%);
+  margin: 0 auto;
+  padding: 2.2rem 1.4rem 5rem;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 2.1rem;
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; padding: 1.6rem 1.1rem 4rem; }
+  .shell .toc-rail { display: none; }
+}
+
+.toc-rail {
+  position: sticky;
+  top: 4.3rem;
+  max-height: calc(100vh - 5.5rem);
+  overflow-y: auto;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--accent);
+  padding: 0.95rem 0.85rem;
+}
+.toc-head {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.toc-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.42rem 0.5rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-size: 0.82rem;
+  line-height: 1.34;
+  border-left: 2px solid transparent;
+  transition: color 100ms var(--ease-detent), border-color 100ms var(--ease-detent), background-color 100ms var(--ease-detent);
+}
+.toc-list a:hover, .toc-list a.active {
+  color: var(--ink);
+  border-left-color: var(--accent);
+  background: var(--accent-dim);
+}
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--accent);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chapter Sections with Atmospheric Specular Divider */
+.content { min-width: 0; }
+.chapter {
+  position: relative;
+  padding: 2.3rem 0 2.7rem;
+  border-bottom: 1px solid var(--hairline);
+  scroll-margin-top: 4.6rem;
+}
+.chapter:first-child { padding-top: 0.3rem; }
+.chapter::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--specular-top);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.chapter-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin-bottom: 0.45rem;
+}
+.chapter h2 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.62rem, 2.7vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.chapter h3 {
+  margin: 1.85rem 0 0.7rem;
+  font-family: var(--font-body);
+  font-size: 1.12rem;
+  font-weight: 650;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.chapter h3::before {
+  content: "";
+  width: 8px;
+  height: 2px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.chapter p { margin: 0 0 1rem; max-width: 78ch; }
+.chapter ul, .chapter ol { margin: 0 0 1.1rem; padding-left: 1.35rem; max-width: 78ch; }
+.chapter li { margin-bottom: 0.45rem; }
+strong { color: var(--ink); font-weight: 650; }
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--surface-2);
+  color: var(--accent);
+  padding: 0.1em 0.36em;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+/* Typeset Formula Plates */
+.formula-plate {
+  margin: 1.25rem 0;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline-strong);
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.91rem;
+  color: var(--ink);
+  overflow-x: auto;
+  line-height: 1.75;
+}
+.formula-plate sub, .formula-plate sup { font-size: 0.74em; line-height: 0; }
+.formula-note {
+  margin-top: 0.55rem;
+  font-family: var(--font-body);
+  font-size: 0.87rem;
+  color: var(--ink-muted);
+  line-height: 1.62;
+}
+
+.callout {
+  margin: 1.3rem 0;
+  padding: 1rem 1.2rem;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  border-left: 3px solid var(--signal);
+}
+.callout.warn { border-left-color: var(--alert); background: color-mix(in srgb, var(--alert-dim) 45%, var(--surface-1)); }
+.callout.insight { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-dim) 42%, var(--surface-1)); }
+.callout-title {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.45rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--hairline-strong);
+  padding: 1.05rem 1.15rem;
+}
+.panel h4 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.panel p:last-child { margin-bottom: 0; }
+
+/* Machined Brass Observatory Lab Consoles — Full Stroked Frame + Specular Top Rim */
+.lab {
+  position: relative;
+  margin: 1.75rem 0;
+  background: linear-gradient(180deg, color-mix(in oklch, var(--art-brass) 4%, var(--surface-1)) 0%, var(--surface-1) 36%);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-subtle), inset 0 1px 0 color-mix(in oklch, var(--accent) 32%, transparent);
+}
+.lab::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--specular-top);
+}
+.lab-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.82rem 1.15rem;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.lab-badge {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+.lab-title {
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.lab-body { padding: 1.15rem; }
+.lab-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.95rem 1.25rem;
+  margin-bottom: 1.1rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ctrl label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+.ctrl label span.val {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* World-Native Brass Sliders — Zero selection leak, clean thumb-only focus halo */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline-strong);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 18px;
+  margin-top: -8px;
+  background: var(--accent);
+  border: 1px solid var(--bg);
+  clip-path: polygon(50% 0, 100% 25%, 100% 100%, 0 100%, 0 25%);
+  transition: transform 90ms var(--ease-detent), background-color 90ms var(--ease-detent);
+}
+input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.08); }
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  background: var(--signal);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+/* World-native segmented button strip — aligned grid so no jagged solo wraps! */
+.seg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.seg-group.grid-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.seg-btn {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  padding: 0.38rem 0.58rem;
+  min-height: 34px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: all 100ms var(--ease-detent);
+}
+.seg-btn:hover { color: var(--ink); border-color: var(--accent); }
+.seg-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.seg-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.lab-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.95rem;
+}
+.stat-box {
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline);
+  padding: 0.72rem 0.85rem;
+}
+.stat-box .k {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+.stat-box .v {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.0rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 0.2rem;
+  line-height: 1.32;
+}
+.stat-box .v.accent { color: var(--accent); }
+.stat-box .v.signal { color: var(--signal); }
+.stat-box .v.alert { color: var(--alert); }
+.stat-box .v.good { color: var(--win); }
+
+.svg-stage {
+  width: 100%;
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline-strong);
+  padding: 0.6rem;
+  overflow-x: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.svg-stage svg { display: block; width: 100%; height: auto; }
+
+/* Chronological Timeline */
+.timeline {
+  position: relative;
+  margin: 1.5rem 0;
+  padding-left: 1.6rem;
+  border-left: 1px solid var(--hairline-strong);
+}
+.tl-item {
+  position: relative;
+  margin-bottom: 1.35rem;
+  padding: 0.95rem 1.15rem;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+}
+.tl-item::before {
+  content: "";
+  position: absolute;
+  left: -1.96rem;
+  top: 1.15rem;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+}
+.tl-item.shock::before { background: var(--alert); box-shadow: 0 0 10px var(--alert); }
+.tl-item.win::before { background: var(--signal); box-shadow: 0 0 10px var(--signal); }
+.tl-phase {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+.tl-item.shock .tl-phase { color: var(--alert); }
+.tl-item.win .tl-phase { color: var(--signal); }
+.tl-item h4 { margin: 0 0 0.45rem; font-size: 1.03rem; color: var(--ink); }
+.tl-item p { margin: 0 0 0.45rem; font-size: 0.93rem; }
+.tl-item p:last-child { margin-bottom: 0; }
+
+/* Data Tables — 100% Fit at 1440px (Zero Clipping!) + Inline Micro-Bars */
+.table-wrap {
+  overflow-x: auto;
+  margin: 1.15rem 0;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-1);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0.64rem 0.5rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  border-bottom: 1px solid var(--hairline-strong);
+  white-space: nowrap;
+}
+td {
+  padding: 0.54rem 0.5rem;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+td:first-child {
+  white-space: normal;
+  min-width: 175px;
+  max-width: 245px;
+  line-height: 1.32;
+}
+td.num, th.num { text-align: right; font-family: var(--font-mono); }
+tr.row-highlight td {
+  background: var(--accent-dim);
+  color: var(--ink);
+  font-weight: 650;
+}
+tr.row-shock td { background: var(--alert-dim); }
+tr.row-ref td { color: var(--ink-muted); }
+
+/* Subtle inline brass micro-bar behind Avg Math column */
+.mbar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.mbar-track {
+  width: 40px;
+  height: 5px;
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.mbar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+tr.row-shock .mbar-fill { background: var(--alert); }
+tr.row-highlight .mbar-fill { background: var(--signal); }
+
+details.deep {
+  margin: 1rem 0;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-1);
+}
+details.deep summary {
+  cursor: pointer;
+  padding: 0.78rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  color: var(--accent);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+details.deep summary::after { content: "+ MỞ CHI TIẾT TOÁN / CODE"; font-size: 0.69rem; color: var(--ink-muted); }
+details.deep[open] summary::after { content: "− THU GỌN"; }
+details.deep .deep-body {
+  padding: 0.3rem 1rem 1rem;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.92rem;
+}
+
+.glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+.gloss-card {
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  padding: 0.9rem 1rem;
+}
+.gloss-term {
+  font-family: var(--font-mono);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 0.3rem;
+}
+.gloss-def { font-size: 0.88rem; color: var(--ink-body); margin: 0; }
+
+.foot {
+  border-top: 1px solid var(--hairline-strong);
+  padding: 2rem 1.5rem 3rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+.foot a { color: var(--accent); text-decoration: none; }
+.foot a:hover { text-decoration: underline; }
+
+.article-wrap {
+  position: relative;
+  z-index: 2;
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem;
+}
+.article-wrap h2 {
+  margin: 2.4rem 0 0.85rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.6vw, 2.05rem);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.22;
+}
+.article-wrap p { margin: 0 0 1.05rem; font-size: 1.02rem; }
+.article-wrap pre {
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline-strong);
+  border-left: 3px solid var(--accent);
+  padding: 0.95rem 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+.hero-plate-dark { background-image: url("./assets/hero-night.jpg"); }
+.hero-plate-light { background-image: url("./assets/hero-day.jpg"); }
+.fig-frame {
+  margin: 1.5rem 0 1.75rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+}
+.fig-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--hairline);
+}
+.fig-frame figcaption {
+  margin-top: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+</style>
+</head>
+<body>
+  <div class="progress-rail" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <span class="brand-mark">3b</span>
+      <span>
+        <span class="brand-title">SHq-OPKL // FIELD NOTES</span>
+        <span class="brand-sub"> · Duong Quan · Zenodo DOI 10.5281/zenodo.25540637</span>
+      </span>
+    </a>
+    <div class="topbar-controls">
+      <a class="obs-btn" style="text-decoration:none" href="https://github.com/nagisanzenin/shq-opkl" target="_blank" rel="noopener">GITHUB ↗</a>
+      <button id="btn-theme" class="obs-btn" type="button">☀ LIGHT ATLAS</button>
+    </div>
+  </header>
+
+  <section id="top" class="hero">
+    <div class="hero-plate hero-plate-dark" aria-hidden="true"></div>
+    <div class="hero-plate hero-plate-light" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>INDEPENDENT ML RESEARCH POST-MORTEM · DEC 2026</div>
+        <h1>I Proved 30 Theorems in Lean 4 to Build a Better 3-Bit Quantizer. Then GSM8K Dropped 4%.</h1>
+        <p class="hero-lead">
+          Why optimizing off-policy KL divergence with a richer 4-LUT quantizer silently eroded top-1 logit margins—and how throwing away the router and fixing exposure bias let a plain <strong>16-byte LUT at 3.125 bits</strong> beat both <strong>4-bit SHq</strong> and <strong>llama.cpp Q3_K_M</strong>.
+        </p>
+        <div class="kpi-strip">
+          <div class="kpi-card alert"><div class="kpi-val">-11.1% KL</div><div class="kpi-lbl">K=4 won KL, yet lost -4.09 pp GSM8K</div></div>
+          <div class="kpi-card good"><div class="kpi-val">62.80%</div><div class="kpi-lbl">SHq-OPKL (3.125b) vs 60.13% (4-bit)</div></div>
+          <div class="kpi-card sig"><div class="kpi-val">16 Bytes</div><div class="kpi-lbl">Single LUT / Layer · Zero Router</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <article class="article-wrap">
+    <h2>The Clean Idea That Backfired</h2>
+    <p>
+      Standard 3-bit post-training quantization forces every weight group in a layer onto one fixed 8-level codebook. My starting hypothesis was straightforward: give each layer <code>K=4</code> learned 3-bit lookup tables (64 bytes total—an exact fit for four 128-bit ARM64 NEON registers) and let each 128-weight group pick its favorite table using 2 selector bits (<code>3.141 bpw</code> vs <code>3.125 bpw</code> for <code>K=1</code>).
+    </p>
+    <p>
+      Before touching a GPU, I formalized the math in <strong>Lean 4</strong>—30 theorems, zero <code>sorry</code>: exact bit accounting, embedding dominance (<code>K=4</code> strictly dominates <code>K=1</code> on layer reconstruction), monotone EM descent, and 0-bit signed-scale mirror folding. Then I ran the real experiment on <code>Qwen/Qwen3-1.7B</code> with Block-Hadamard <code>H128</code>, GPTQ Hessian compensation, and Stage 2 Top-128+Tail Forward KL distillation on FineWeb-Edu.
+    </p>
+    <p>
+      Stage 1 and Stage 2 KL looked like a textbook win: <code>K=4</code> beat <code>K=1</code> on every held-out KL domain—C4 (<code>0.1220</code> vs <code>0.1285</code>), Python code (<code>0.1961</code> vs <code>0.2135</code>), and Math (<code>0.1803</code> vs <code>0.1920</code>), an <strong>11.1% KL reduction</strong>.
+    </p>
+    <div class="callout warn">
+      <div class="callout-title">Then we ran full greedy GSM8K (1,319 problems, temp=0, enable_thinking=False)</div>
+      <p style="margin:0">
+        <code>K=1</code> scored <strong>66.94%</strong>. My formally-verified <code>K=4</code> flagship dropped to <strong>62.85% (-4.09 pp)</strong> with a <strong>7.20% infinite loop rate</strong>. Even freezing the router barely moved it (<code>63.68%</code>).
+      </p>
+    </div>
+
+    <h2>Autopsy Across 17,606 Generated Reasoning Tokens</h2>
+    <p>
+      Instead of hiding the negative result, I wrote a trajectory analyzer to compare FP16, <code>K=1</code>, and <code>K=4</code> across 64 GSM8K teacher rollouts (17,606 response tokens) classified into <code>numeric_operator</code>, <code>prose_word</code>, and <code>structural_punct</code>.
+    </p>
+    <p>
+      Every single aggregate metric said <code>K=4</code> was better: lower weight Frobenius error (<code>-2.6%</code>), lower top-1% outlier error (<code>-2.7%</code>), lower final-layer L27 activation drift (<code>-2.0%</code>), and lower exact full-vocab KL (<code>-11.1%</code>). <strong>Yet <code>K=4</code> eroded the top-1 logit margin (<code>z₁ − z₂</code>) harder:</strong> <code>+5.9%</code> worse on numeric/operator tokens (<code>3.095</code> vs <code>2.923</code>) and <strong><code>+14.2%</code> worse on reasoning connective prose words</strong> (<code>1.465</code> vs <code>1.283</code>), raising prose top-1 argmax flips from <code>10.57%</code> to <code>10.95%</code>.
+    </p>
+    <p>
+      In autoregressive chain-of-thought, a single flipped connective token at step 40 derails the next 300 tokens. Distilling extra per-group capacity on static <em>off-policy</em> web text (FineWeb-Edu) smoothed mid-entropy probability tails at the expense of sharp top-1 decision margins under the model's own rollout distribution.
+    </p>
+    <figure class="fig-frame"><img src="./assets/fig2_logit_margin_erosion.png" alt="Mechanistic Proof of Logit-Margin Erosion (K=4 vs K=1)" loading="lazy"><figcaption>Fig. 2 — Trajectory anatomy across 17,606 teacher-forced GSM8K tokens on Qwen3-1.7B: K=4 wins every aggregate error/KL metric yet erodes top-1 logit margins.</figcaption></figure>
+
+    <h2>The Pivot: Throw Away K=4, Fix Exposure Bias (SHq-OPKL)</h2>
+    <p>
+      If calibration distribution mismatch—not codebook expressivity—was the real 3-bit bottleneck, then a dead-simple <strong>single-LUT (<code>K=1</code>, 16-byte)</strong> quantizer distilled with frozen GPTQ discrete codes on <strong>on-policy teacher self-rollouts</strong> (strictly contamination-guarded: 0 overlap with GSM8K test, MATH-500 test, and our 200 Strict-JSON templates) should crush much heavier formats.
+    </p>
+    <p>It did. On <code>Qwen/Qwen3-1.7B</code> (full 1,319 GSM8K + 500 MATH-500 + 200 Strict JSON):</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Qwen3-1.7B Method</th><th class="num">BPW</th><th class="num">GSM8K</th><th class="num">MATH-500</th><th class="num">Avg Math</th><th class="num">Strict JSON</th></tr></thead>
+        <tbody>
+          <tr class="row-ref"><td>FP16 Teacher</td><td class="num">16.000</td><td class="num">78.54%</td><td class="num">59.00%</td><td class="num"><strong>68.77%</strong></td><td class="num">100.0%</td></tr>
+          <tr><td>llama.cpp IQ3_XXS (+FineWeb imatrix)</td><td class="num">~3.06 lin</td><td class="num">56.71%</td><td class="num">32.80%</td><td class="num"><strong>44.76%</strong></td><td class="num">100.0%</td></tr>
+          <tr><td>llama.cpp IQ3_XS (+FineWeb imatrix)</td><td class="num">~3.35 lin</td><td class="num">65.43%</td><td class="num">42.60%</td><td class="num"><strong>54.02%</strong></td><td class="num">85.0%</td></tr>
+          <tr><td>llama.cpp Q3_K_M (+FineWeb imatrix)</td><td class="num">~3.95 lin</td><td class="num">71.19%</td><td class="num">51.60%</td><td class="num"><strong>61.40%</strong></td><td class="num">100.0%</td></tr>
+          <tr><td>SHq 4-bit (g=16, Stage 1 GPTQ)</td><td class="num">4.000</td><td class="num">72.86%</td><td class="num">47.40%</td><td class="num"><strong>60.13%</strong></td><td class="num">—</td></tr>
+          <tr><td>SHq K=1 FineWeb S2 (128st, lr=5e-4)</td><td class="num">3.125</td><td class="num">66.94%</td><td class="num">38.60%</td><td class="num"><strong>52.77%</strong></td><td class="num">—</td></tr>
+          <tr><td>FineWeb S2 (iso-160st, lr=7e-4 control)</td><td class='num'>3.125</td><td class='num'>67.63%</td><td class='num'>39.80%</td><td class='num'><strong>53.71%</strong></td><td class='num'>75.0%</td></tr>
+          <tr class="row-shock"><td>UniLUT-3 K=4 FineWeb S2 (The Inversion)</td><td class="num">3.141</td><td class="num">62.85%</td><td class="num">39.00%</td><td class="num"><strong>50.93%</strong></td><td class="num">100.0%</td></tr>
+          <tr class="row-highlight"><td>SHq-OPKL Pure On-Policy (16B LUT)</td><td class="num">3.125</td><td class="num">74.00%</td><td class="num">51.60%</td><td class="num"><strong>62.80%</strong></td><td class="num">50.0%</td></tr>
+          <tr><td>SHq-OPKL Balanced v1 (50/50 FW+OP)</td><td class="num">3.125</td><td class="num">73.54%</td><td class="num">50.20%</td><td class="num"><strong>61.87%</strong></td><td class="num">75.0%</td></tr>
+          <tr class='row-highlight'><td>SHq-OPKL-Balanced v2 (50/50 + Alpaca-cleaned)</td><td class='num'>3.125</td><td class='num'>72.55%</td><td class='num'>48.00%</td><td class='num'><strong>60.27%</strong></td><td class='num'>100.0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The exact same effect replicated across model families on <code>Qwen/Qwen2.5-1.5B-Instruct</code>: <code>SHq-OPKL</code> (3.125 bpw) hit <strong>50.96%</strong> avg math (<code>51.61%</code> with top-12.5% <code>g=64</code> allocation), beating 4-bit SHq (<code>46.44%</code>) by <strong>+5.17 pp</strong> and <code>llama.cpp IQ3_XXS</code> (<code>28.35%</code>) by <strong>+23.26 pp</strong>.
+    </p>
+    <figure class="fig-frame"><img src="./assets/fig1_pareto_frontier.png" alt="SHq-OPKL 3.125-bit Pareto Frontier" loading="lazy"><figcaption>Fig. 1 — Full greedy reasoning Pareto frontier across Qwen3-1.7B, Qwen2.5-1.5B-Instruct, and Qwen3-8B (0% test overlap).</figcaption></figure>
+
+    
+        <h2>5× Scale Prep &amp; Baseline on Qwen3-8B</h2>
+        <p>We archived the official CUDA <code>llama.cpp IQ3_XXS</code> (+FineWeb imatrix, <code>3.21 GB</code>) baseline on <code>Qwen/Qwen3-8B</code> (full 1,319 GSM8K + 500 MATH-500 + 200 Strict JSON) alongside our 36-layer <code>Qwen3-8B</code> Triton <code>W3A16</code> kernel benchmark below (<code>3.13×</code> decode speedup, <code>4.93×</code> linear VRAM reduction). Full end-to-end <code>Qwen3-8B</code> OPKL distillation requires ~13 min (~$0.95) on H100 and is left as a single-command follow-up to stay strictly inside our $0 out-of-pocket indie credit cap.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Qwen3-8B Method</th><th class="num">BPW</th><th class="num">GSM8K</th><th class="num">MATH-500</th><th class="num">Avg Math</th><th class="num">Strict JSON</th></tr></thead>
+          <tbody><tr><td>llama.cpp IQ3_XXS (+imatrix)</td><td class='num'>~3.06 lin</td><td class='num'>86.43%</td><td class='num'>57.80%</td><td class='num'><strong>72.12%</strong></td><td class='num'>100.0%</td></tr></tbody>
+        </table></div>
+        
+    
+        <h2>A Real 16-Byte LUT Triton W3A16 Kernel (Not Just Folded FP16)</h2>
+        <p>
+          Because <code>SHq-OPKL</code> uses a single 16-byte LUT per layer (<code>K=1</code>), the entire table fits in 8 scalar FP32 registers on GPU with zero shared-memory bank conflicts. We packed 3-bit codes into coalesced 3-bit-plane <code>int32</code> tensors (<code>(3, I/32, O)</code>, exact <code>3.000 bpw</code> codes + <code>0.125 bpw</code> FP16 scales) and measured real CUDA VRAM and <code>M=1</code> CUDA-Graph decode throughput on <strong>NVIDIA L40S</strong>:
+        </p>
+        <div class="kpi-strip" style="max-width:100%">
+          <div class="kpi-card good"><div class="kpi-val">12.84 → 2.61 GB</div><div class="kpi-lbl">Qwen3-8B Linear VRAM (4.93×)</div></div>
+          <div class="kpi-card sig"><div class="kpi-val">51.3 → 160.7 tok/s</div><div class="kpi-lbl">CUDA-Graph Decode (3.13× vs FP16)</div></div>
+          <div class="kpi-card"><div class="kpi-val">&lt; 0.008</div><div class="kpi-lbl">Max Abs Error vs FP16 Dequant</div></div>
+        </div>
+        <figure class="fig-frame"><img src="./assets/fig4_triton_speed_vram.png" alt="Fused 16-Byte Single-LUT Triton W3A16 Decode Speedup and VRAM Reduction" loading="lazy"><figcaption>Fig. 4 — Fused 1D register-only Triton W3A16 kernel benchmark on NVIDIA L40S (coalesced 3-bit-plane packing, online Block-H128 = 2 µs).</figcaption></figure>
+        
+
+    <h2>Reproduce It Yourself</h2>
+    <pre>pip install git+https://github.com/nagisanzenin/shq-opkl.git
+shq-opkl --model Qwen/Qwen3-1.7B --cal-tokens ./balanced_v2_cal.pt --out ./out_q3 --steps 160 --lr 7e-4
+python -m shq_opkl.triton_kernel --bench   # Real 16-byte LUT Triton W3A16 GPU benchmark</pre>
+    <p>
+      Every experiment receipt JSON, Lean 4 proof (<code>formal/UniLUT3_Proofs.lean</code>), mechanistic anatomy script, and Triton kernel is MIT-licensed in <a href="https://github.com/nagisanzenin/shq-opkl" style="color:var(--accent)">nagisanzenin/shq-opkl</a> and archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.25540637" style="color:var(--accent)">DOI 10.5281/zenodo.25540637</a>).
+    </p>
+  </article>
+
+  <footer class="foot">
+    <div>SHq-OPKL · Independent Open Research by Duong Quan · MIT License</div>
+  </footer>
+  <script>
+    (function() {
+      const root = document.documentElement;
+      const btn = document.getElementById("btn-theme");
+      const bar = document.getElementById("progress-fill");
+      function setT(m) {
+        root.setAttribute("data-theme", m);
+        if (btn) btn.textContent = m === "dark" ? "☀ LIGHT ATLAS" : "☾ DARK DOME";
+      }
+      setT("dark");
+      if (btn) btn.addEventListener("click", () => setT(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        if (bar && h > 0) bar.style.width = Math.min(100, Math.max(0, window.scrollY / h * 100)).toFixed(1) + "%";
+      }, { passive: true });
+    })();
+  </script>
+</body>
+</html>

@@ -128,6 +128,22 @@ class HessianCollector:
         self.device = torch.device("cpu")
         return self
 
+    def damped_hessian(self, damp_perc: float = 0.01) -> torch.Tensor:
+        """Return damped symmetric Hessian in float32 WITHOUT running unused CPU FP64 Cholesky."""
+        if self.n_tokens == 0:
+            return torch.eye(self.in_features, dtype=torch.float32, device=self.device)
+        h = self.h.float()
+        h = 0.5 * (h + h.T)
+        diag = torch.diag(h)
+        dead = diag <= 0.0
+        if dead.any():
+            h[dead, dead] = 1.0
+            diag = torch.diag(h)
+        mean_diag = float(diag.mean().item())
+        base_damp = max(damp_perc * mean_diag, 1e-8)
+        h.diagonal().add_(base_damp)
+        return h
+
     def finalize(self, damp_perc: float = 0.01) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return (H_damped, H_inv_chol_upper, channel_rms) in float32."""
         if self.n_tokens == 0:
@@ -433,6 +449,10 @@ def _gptq_compensate_with_grids(
     cur_group = -1
     cur_scale: Optional[torch.Tensor] = None
     cur_grid_rows: Optional[torch.Tensor] = None
+    k1_fast = grids.shape[0] == 1
+    if k1_fast:
+        g0_sorted, g0_perm = torch.sort(grids[0])
+        g0_mids = 0.5 * (g0_sorted[:-1] + g0_sorted[1:])
 
     for i1 in range(0, in_f, blocksize):
         i2 = min(i1 + blocksize, in_f)
@@ -461,17 +481,24 @@ def _gptq_compensate_with_grids(
                 scales[:, grp] = scale_g
                 format_ids[:, grp] = fmt_g
                 cur_scale = scale_g
-                cur_grid_rows = grids[fmt_g]
+                if not k1_fast:
+                    cur_grid_rows = grids[fmt_g]
 
             w_col = w1[:, i]
             c1[:, i] = w_col
             d = u1[i, i].clamp(min=1e-8)
-            assert cur_scale is not None and cur_grid_rows is not None
+            assert cur_scale is not None
             inv_s = torch.where(cur_scale.abs() > 1e-12, 1.0 / cur_scale, torch.zeros_like(cur_scale))
             z = w_col * inv_s
-            code_col = (z.unsqueeze(-1) - cur_grid_rows).abs().argmin(dim=-1)
+            if k1_fast:
+                s_idx = torch.bucketize(z.contiguous(), g0_mids)
+                code_col = g0_perm[s_idx]
+                q_col = cur_scale * g0_sorted[s_idx]
+            else:
+                assert cur_grid_rows is not None
+                code_col = (z.unsqueeze(-1) - cur_grid_rows).abs().argmin(dim=-1)
+                q_col = cur_scale * cur_grid_rows.gather(1, code_col.unsqueeze(-1)).squeeze(-1)
             codes[:, col] = code_col
-            q_col = cur_scale * cur_grid_rows.gather(1, code_col.unsqueeze(-1)).squeeze(-1)
             q1[:, i] = q_col
 
             err = (w_col - q_col) / d
@@ -791,8 +818,8 @@ class UniLUT3Linear(nn.Module):
         init_mids = 0.5 * (init_sorted[:, :-1] + init_sorted[:, 1:])  # (K, 7)
         self.register_buffer("mids_init", init_mids.clone())
 
-        # Pre-populate exported_w_hat with exact Stage 1 GPTQ-compensated weight for Stage 1 eval!
-        self.register_buffer("stage1_w_hat", stage1.w_hat.detach().to(torch.float16).clone())
+        # Pre-populate stage1_w_hat (non-persistent so Stage 2 can free it without breaking strict state_dict)
+        self.register_buffer("stage1_w_hat", stage1.w_hat.detach().to(torch.float16).clone(), persistent=False)
         self.register_buffer("exported_w_hat", torch.empty(0))
         # Optional PV-1 refreshed discrete 3-bit codes (uint8, shape (O, G, g)); empty when using mids_init
         self.register_buffer("codes_override", torch.empty(0, dtype=torch.uint8))

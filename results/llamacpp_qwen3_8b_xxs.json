@@ -1,0 +1,20 @@
+{
+  "stage": "llamacpp_peer",
+  "model_id": "Qwen/Qwen3-8B",
+  "peer_scores_pct": {
+    "IQ3_XXS": {
+      "gsm8k": 86.43,
+      "math500": 57.8,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    }
+  },
+  "peer_meta": {
+    "IQ3_XXS": {
+      "gguf_size_mb": 3213.54,
+      "mean_tokens": 399.97,
+      "wall_s": 1422.89
+    }
+  },
+  "wall_s": 1662.87
+}

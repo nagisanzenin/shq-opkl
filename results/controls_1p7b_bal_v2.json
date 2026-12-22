@@ -1,0 +1,39 @@
+{
+  "stage": "shq_opkl",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "cal_source": "balanced_v2",
+  "mixed_g_frac": 0.125,
+  "opkl_steps": 160,
+  "pv1_step": 128,
+  "opkl_lr": 0.0007,
+  "device": "NVIDIA L40S",
+  "arm_kl_by_domain": {
+    "SHq_OPKL_Balanced_v2": {
+      "c4": 0.13490617915522307,
+      "code": 0.1667522835195996,
+      "math": 0.10799940163269639
+    }
+  },
+  "arm_train_kl": {
+    "SHq_OPKL_Balanced_v2": 0.07000320102088153
+  },
+  "arm_meta": {
+    "SHq_OPKL_Balanced_v2": {
+      "bpw_exact": 3.125018,
+      "cal_source": "balanced_v2",
+      "train_kl_cal32": 0.07000320102088153,
+      "mixed_g_layers_count": 0,
+      "mixed_g_layers": [],
+      "wall_s": 1075.38,
+      "stage2_summary": {
+        "steps": 160,
+        "start_step": 0,
+        "exported_layers": 196,
+        "initial_kl": 0.1971365064382553,
+        "final_kl": 0.06933358078822494,
+        "pv1_refresh": null
+      }
+    }
+  },
+  "wall_s": 1183.56
+}

@@ -4,20 +4,21 @@ message: "If you use SHq-OPKL, the Lean 4 formal proofs, or the Logit-Margin Ero
 type: software
 authors:
   - alias: "nagisanzenin"
-    name: "nagisanzenin"
+    family-names: "Duong"
+    given-names: "Quan"
 repository-code: "https://github.com/nagisanzenin/shq-opkl"
 url: "https://github.com/nagisanzenin/shq-opkl"
 license: MIT
-version: "0.1.1"
+version: "0.2.0"
 date-released: "2026-12-23"
-doi: "10.5281/zenodo.25540638"
+doi: "10.5281/zenodo.25540637"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25540637"
+    description: "Zenodo concept DOI (always resolves to latest release including v0.2.0)"
   - type: doi
     value: "10.5281/zenodo.25540638"
     description: "Zenodo archival DOI for v0.1.1"
-  - type: doi
-    value: "10.5281/zenodo.25540637"
-    description: "Zenodo concept DOI (all versions)"
 keywords:
   - llm-quantization
   - post-training-quantization

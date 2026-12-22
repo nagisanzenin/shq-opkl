@@ -112,10 +112,16 @@ def _make_hessian_collectors(
     model: nn.Module,
     sensitive_substrings: Sequence[str],
     device: torch.device,
-    max_gpu_bytes: int = 24 * 1024**3,
+    max_gpu_bytes: Optional[int] = None,
 ) -> Dict[str, HessianCollector]:
-    """Allocate GPU streaming Hessian collectors with automatic CPU offload for huge layers (>24 GiB total)."""
+    """Allocate GPU streaming Hessian collectors with automatic CPU offload for huge layers."""
     use_gpu_buf = device.type == "cuda"
+    if max_gpu_bytes is None:
+        if use_gpu_buf:
+            total_vram = torch.cuda.get_device_properties(device).total_memory
+            max_gpu_bytes = int(48 * 1024**3) if total_vram >= 70 * 1024**3 else int(24 * 1024**3)
+        else:
+            max_gpu_bytes = 24 * 1024**3
     est_bytes = _estimate_hessian_bytes(model, sensitive_substrings) if use_gpu_buf else 0
     offload_large = use_gpu_buf and (est_bytes > max_gpu_bytes)
     collectors: Dict[str, HessianCollector] = {}
@@ -234,7 +240,7 @@ def quantize_model_stage1(
             cn_rot = cn_cpu.to(device=dev)
         else:
             col = collectors[name]
-            h_raw, _, _ = col.finalize(damp_perc=damp_perc)
+            h_raw = col.damped_hessian(damp_perc=damp_perc)
             u_rot, cn_rot = _factorize_rotated_hessian(h_raw, hadamard_block_size, dev)
             if hessian_cache is not None:
                 hessian_cache[h_key] = (u_rot.cpu(), cn_rot.cpu())
@@ -357,7 +363,7 @@ def quantize_model_stage1_mixed_g(
             u_rot = u_cpu.to(device=dev)
             cn_rot = cn_cpu.to(device=dev)
         else:
-            h_raw, _, _ = collectors[name].finalize(damp_perc=damp_perc)
+            h_raw = collectors[name].damped_hessian(damp_perc=damp_perc)
             u_rot, cn_rot = _factorize_rotated_hessian(h_raw, hadamard_block_size, dev)
             if hessian_cache is not None:
                 hessian_cache[h_key] = (u_rot.cpu(), cn_rot.cpu())

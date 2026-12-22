@@ -27,13 +27,23 @@ def _hadamard_cpu_f64(n: int) -> torch.Tensor:
     return h / math.sqrt(float(n))
 
 
+_HADAMARD_DEVICE_CACHE: dict[Tuple[int, str, torch.dtype], torch.Tensor] = {}
+
+
 def hadamard_matrix(
     block_size: int,
     device: torch.device | str = "cpu",
     dtype: torch.dtype = torch.float32,
 ) -> torch.Tensor:
-    """Return normalized orthogonal Walsh-Hadamard matrix Q of shape (B, B), Q @ Q.T = I."""
-    return _hadamard_cpu_f64(block_size).to(device=device, dtype=dtype)
+    """Return normalized orthogonal Walsh-Hadamard matrix Q of shape (B, B), Q @ Q.T = I (cached per device/dtype)."""
+    dev = torch.device(device)
+    key = (int(block_size), str(dev), dtype)
+    cached = _HADAMARD_DEVICE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    q = _hadamard_cpu_f64(block_size).to(device=dev, dtype=dtype).contiguous()
+    _HADAMARD_DEVICE_CACHE[key] = q
+    return q
 
 
 def block_hadamard_transform(x: torch.Tensor, block_size: int) -> torch.Tensor:

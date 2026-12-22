@@ -1,11 +1,12 @@
 # SHq-OPKL
 
-**3.125-bit Single-LUT On-Policy KL Post-Training Quantization that beats 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning — plus a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
+**3.125-bit Single-LUT On-Policy KL Post-Training Quantization with a real fused Triton `W3A16` GPU kernel (`3.13×` `Qwen3-8B` decode speedup, `4.93×` linear VRAM reduction) — beating 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning, with `100.0%` Strict JSON compliance and a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
 
 [![DOI](https://zenodo.org/badge/github/1507573326.svg)](https://doi.org/10.5281/zenodo.25540637)
+[![Blog Post](https://img.shields.io/badge/Blog-Post--Mortem-E06D53.svg)](https://nagisanzenin.github.io/shq-opkl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-30%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/UniLUT3_Proofs.lean)
-[![Release v0.1.1](https://img.shields.io/badge/Release-v0.1.1-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.1.1)
+[![Release v0.2.0](https://img.shields.io/badge/Release-v0.2.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.2.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 
 <p align="center">
@@ -14,18 +15,39 @@
 
 ---
 
-## TL;DR — Two Core Findings
+## TL;DR — Three Core Findings (`v0.2.0`)
 
 1. **Why Multi-Format 3-Bit LUTs Fail at Reasoning (*The KL-to-Reasoning Inversion*):**  
    Upgrading a 3.125-bit single-LUT quantizer (`K=1`, 16-byte LUT/layer) to a 64-byte multi-format LUT (`K=4`, `3.141 bpw`, formally verified with 30 Lean 4 theorems) reduces held-out Forward KL on **all 3 domains** (C4, Code, Math), reduces weight Frobenius error, reduces top-1% outlier error, and reduces activation drift at every layer — **yet drops multi-step GSM8K reasoning by `-4.09pp`** (`66.94% → 62.85%`) and triggers repetition loops (`7.2%–9.8%` vs. `2.5%` FP16).  
    **Root Cause (Mechanistic Anatomy across 17,606 GSM8K tokens):** Mode-covering Forward KL causes `K=4`'s extra format capacity to flatten logit peaks to fit mid/low-probability tails, **eroding the top-1 vs. runner-up logit margin (`+5.9%` worse on numbers/operators, `+14.2%` worse on prose)** and raising greedy top-1 argmax flip rates (`10.565% → 10.947%`).
 
-2. **SHq-OPKL (`3.125 bpw`, `K=1` Single 16-Byte LUT) Breaks the 3-Bit Pareto Frontier:**  
-   Keeping the simplest **`K=1` single 16-byte LUT** (`<0.8%` trainable parameters: relative FP16 group scales + 2-scalar sinh grid `(alpha, c)`) and aligning it via **On-Policy Teacher Rollout KL** (`SHq-OPKL`) or a **50/50 FineWeb-Edu + On-Policy Mix** (`SHq-OPKL-Balanced`) with **0% test overlap**:
-   - **Beats 4-bit `SHq-g16` (`4.000 bpw`, 28% larger)** on **both** `Qwen3-1.7B` (`+2.67pp`) and `Qwen2.5-1.5B-Instruct` (`+5.17pp`)!
-   - **Beats 27%-larger `llama.cpp Q3_K_M` (`4.20` total bpw)** on `Qwen3-1.7B` (`62.80%` / `61.87%` vs. `61.40%`)!
-   - **Crushes `llama.cpp IQ3_XXS` (+ FineWeb imatrix)** by **`+18.04pp`** on `Qwen3-1.7B` and **`+23.26pp`** on `Qwen2.5-1.5B-Instruct`!
-   - Runs in **~15 minutes on a single 24–48 GB GPU** (~`$0.50` cloud cost).
+2. **SHq-OPKL (`3.125 bpw`, `K=1` Single 16-Byte LUT) Breaks the 3-Bit Pareto Frontier — Verified with Iso-Step/Iso-LR Controls & `100.0%` Strict JSON:**  
+   Keeping the simplest **`K=1` single 16-byte LUT** (`<0.8%` trainable parameters: relative FP16 group scales + 2-scalar sinh grid `(alpha, c)`) and aligning it via **On-Policy Teacher Rollout KL** (`SHq-OPKL`) or our **50/50 FineWeb-Edu + On-Policy v2 Mix** (`SHq-OPKL-Balanced v2`, adding 120 `yahma/alpaca-cleaned` prompts with **0% overlap** against GSM8K-test, MATH-500-test, and all 200 Strict-JSON templates):
+   - **Beats exact iso-step (`160`), iso-LR (`7e-4`) FineWeb control by `+6.56pp`** (`60.28%` vs `53.72%`), cuts loop rate from `7.20%` (FAIL) to `4.07%` (PASS), and hits **`100.0%` (200/200) Strict JSON compliance** while still beating 4-bit `SHq-g16` (`60.13%`)!
+   - **Beats 4-bit `SHq-g16` (`4.000 bpw`, 28% larger)** on **both** `Qwen3-1.7B` (`62.80%` / `61.87%` / `60.28%` vs `60.13%`) and `Qwen2.5-1.5B-Instruct` (`51.61%` vs `46.44%`, `+5.17pp`)!
+   - **Beats 27%-larger `llama.cpp Q3_K_M` (`4.20` total bpw)** on `Qwen3-1.7B` (`62.80%` / `61.87%` vs `61.40%`) and **crushes `llama.cpp IQ3_XXS`** by **`+18.04pp`** (`Qwen3-1.7B`) and **`+23.26pp`** (`Qwen2.5-1.5B-Instruct`)!
+
+3. **Real Fused 16-Byte LUT Triton `W3A16` GPU Kernel (`shq_opkl/triton_kernel.py`):**  
+   Because `K=1` uses a single 16-byte LUT per layer, the entire table lives in 8 scalar FP32 registers per thread with zero shared-memory bank conflicts. Packing 3-bit codes into coalesced `(3, I/32, O)` 3-bit-plane `int32` tensors with a 1D register-only zero-barrier Triton kernel + GPU-cached online Block-Hadamard `H128` (`2.0 µs`) delivers on **NVIDIA L40S** (`results/triton_bench_v4_l40s.json`):
+   - **`Qwen3-8B` Full 36-Layer Linear Stack (`M=1` CUDA-Graph Decode, incl. `H128`):** **`51.3 → 160.7 tok/s` (`3.13×` speedup!)** and **`12.84 GB → 2.61 GB` real CUDA linear VRAM (`4.93×` reduction; `15.16 → 4.92 GB` est. total)**; individual MLP projections hit **`3.71×`** raw / **`3.50×`** with `H128` (`592 GB/s`)!
+   - **`Qwen3-1.7B` Full 28-Layer Linear Stack (`M=1` CUDA-Graph Decode, incl. `H128`):** **`231.5 → 332.5 tok/s` (`1.44×` speedup)** and **`2.63 GB → 0.54 GB` real CUDA linear VRAM (`4.89×` reduction)**.
+   - **Exact numerical parity vs FP16 dequant:** `max_abs_diff = 0.00195–0.00781` (`rel_l2 ≈ 2.2e-4`) across all 6 Qwen3-1.7B and Qwen3-8B projection shapes.
+
+---
+
+## Real Fused Triton `W3A16` Kernel Benchmark (`NVIDIA L40S`, Triton 3.2.0)
+
+<p align="center">
+  <img src="assets/fig4_triton_speed_vram.png" alt="Fused 16-Byte Single-LUT Triton W3A16 Decode Speedup and VRAM Reduction" width="98%"/>
+</p>
+
+| Shape / Full Linear Stack (`M=1`, CUDA Graph) | FP16 (ms) | W3A16 Raw (ms) | W3A16 + `H128` (ms) | **Speedup (+`H128`)** | FP16 → W3A16 Size | `max_abs_diff` |
+|---|---:|---:|---:|---:|---:|---:|
+| `Qwen3-8B` `Q_O` (`4096×4096`) | 0.0193 | 0.0152 | 0.0172 | `1.27×` (**`1.13×`**) | 32.0 → 6.25 MB (`5.12×`) | 0.0039 |
+| `Qwen3-8B` `MLP_Up` (`12288×4096`) | 0.1233 | 0.0332 | 0.0352 | **`3.71×`** (**`3.50×`**) | 96.0 → 18.75 MB (`5.12×`) | 0.0039 |
+| `Qwen3-8B` `MLP_Down` (`4096×12288`) | 0.1212 | 0.0345 | 0.0371 | **`3.52×`** (**`3.27×`**) | 96.0 → 18.75 MB (`5.12×`) | 0.0078 |
+| **`Qwen3-8B` Full 36-Layer Stack (incl. `H128`)** | **19.47** (`51.3 tok/s`) | — | **6.22** (**`160.7 tok/s`**) | **`3.13×`** | **12.84 → 2.61 GB (`4.93×`)** | — |
+| **`Qwen3-1.7B` Full 28-Layer Stack (incl. `H128`)** | **4.32** (`231.5 tok/s`) | — | **3.01** (**`332.5 tok/s`**) | **`1.44×`** | **2.63 → 0.54 GB (`4.89×`)** | — |
 
 ---
 
@@ -33,7 +55,7 @@
 
 All raw evaluation receipts are archived in [`results/`](results/). All decoding uses greedy `temp=0`, `enable_thinking=False`. All `llama.cpp` peers use the official CUDA build with `llama-imatrix` computed on the identical `FineWeb-Edu` calibration split.
 
-### 1. `Qwen/Qwen3-1.7B`
+### 1. `Qwen/Qwen3-1.7B` (Including Exact Iso-Step `160` / Iso-LR `7e-4` Control & `Balanced v2`)
 
 | Method | Linear bpw (Total GGUF) | C4 KL ↓ | Code KL ↓ | Math KL ↓ | GSM8K ↑ | MATH-500 ↑ | **Avg Math ↑** | Strict JSON ↑ | Loop 16g×5 ↓ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -43,11 +65,13 @@ All raw evaluation receipts are archived in [`results/`](results/). All decoding
 | `llama.cpp Q3_K_M` (+imatrix) | ~3.95 (4.20) | — | — | — | 71.19% | 51.60% | **61.40%** | 100.0% | — |
 | `SHq g=16` (**4-bit PTQ**) | **4.000** | 0.1213 | 0.1872 | 0.1672 | 72.86% | 47.40% | **60.13%** | — | — |
 | `SHq g=128` (`K=1`, Stage 1) | 3.125 | 0.1828 | 0.2805 | 0.2575 | 62.85% | 36.00% | **49.43%** | — | — |
-| `SHq g=128` + FineWeb S2 (`K=1`) | 3.125 | 0.1285 | 0.2135 | 0.1920 | 66.94% | 38.60% | **52.77%** | — | — |
+| `SHq g=128` + FineWeb S2 (`128st, 5e-4`) | 3.125 | 0.1285 | 0.2135 | 0.1920 | 66.94% | 38.60% | **52.77%** | — | — |
+| **`SHq g=128` + FineWeb Iso-Control (`160st, 7e-4`)** | **3.125** | **0.1240** | 0.2081 | 0.1872 | 67.63% | 39.80% | **53.72%** | 75.0% | 7.20% |
 | `UniLUT-3` (`K=4`, FineWeb S2) | 3.141 | 0.1220 | 0.1961 | 0.1803 | 62.85% | 39.00% | **50.93%** | 100.0% | 7.20% |
-| **`SHq-OPKL` (Ours, `K=1`)** | **3.125** | 0.1799 | 0.1828 | **0.1016** | **74.00%** | 51.60% | **62.80%** | 50.0% | 2.97% |
+| **`SHq-OPKL` (Ours, Pure OP, `K=1`)** | **3.125** | 0.1799 | 0.1828 | **0.1016** | **74.00%** | 51.60% | **62.80%** | 50.0% | 2.97% |
 | **`SHq-OPKL-MixedG` (Ours, iso-bpw `K=4`)** | **3.141** | 0.1758 | 0.1815 | 0.1020 | 72.63% | **51.80%** | **62.22%** | 50.0% | **2.36%** |
-| **`SHq-OPKL-Balanced` (Ours, 50/50 Mix)** | **3.125** | **0.1355** | **0.1664** | 0.1071 | **73.54%** | **50.20%** | **61.87%** | **75.0%** | **3.85%** |
+| **`SHq-OPKL-Balanced v1` (Ours, 50/50)** | **3.125** | 0.1355 | **0.1664** | 0.1071 | 73.54% | 50.20% | **61.87%** | 75.0% | 3.85% |
+| **`SHq-OPKL-Balanced v2` (Ours, `160st, 7e-4`, +Alpaca)** | **3.125** | **0.1349** | **0.1668** | **0.1080** | **72.55%** | **48.00%** | **60.28%** | **100.0%** | **4.07%** |
 
 ### 2. `Qwen/Qwen2.5-1.5B-Instruct`
 
@@ -62,6 +86,12 @@ All raw evaluation receipts are archived in [`results/`](results/). All decoding
 | **`SHq-OPKL` (Ours, `K=1`)** | **3.125** | 0.1377 | 0.1183 | 0.1044 | **64.52%** | 37.40% | **50.96%** | 5.06% |
 | **`SHq-OPKL-MixedG` (Ours, iso-bpw `K=4`)** | **3.141** | **0.1357** | **0.1148** | **0.1027** | 64.22% | **39.00%** | **51.61%** | **4.67%** |
 
+### 3. `Qwen/Qwen3-8B` (5× Scale — Kernel + `llama.cpp IQ3_XXS` Baseline)
+
+- **Real Fused Triton `W3A16` 36-Layer Stack (`results/triton_bench_v4_l40s.json`):** **`3.13×`** CUDA-Graph decode speedup (`51.3 → 160.7 tok/s`, incl. online `H128`) and **`4.93×`** real CUDA linear VRAM reduction (`12.84 → 2.61 GB`).
+- **`llama.cpp IQ3_XXS` (+FineWeb imatrix, `3.21 GB`, `results/llamacpp_qwen3_8b_xxs.json`):** **`86.43%`** GSM8K / **`57.80%`** MATH-500 (**`72.12%`** avg) / **`100.0%`** Strict JSON.
+- *Scope note:* End-to-end `Qwen3-8B` Stage-1/2 `SHq-OPKL` + `vLLM` evaluation (~13 min on 1× H100) was deferred after benchmarking the kernel and `IQ3_XXS` baseline to stay strictly inside our `$0` out-of-pocket indie cloud credit cap; all code and `damped_hessian()` 8B optimizations are ready in `shq-opkl`.
+
 ---
 
 ## Mechanistic Proof: Why Multi-Format 3-Bit Quantization Fails at Reasoning
@@ -70,10 +100,10 @@ All raw evaluation receipts are archived in [`results/`](results/). All decoding
   <img src="assets/fig2_logit_margin_erosion.png" alt="Mechanistic Proof of Logit-Margin Erosion (K=4 vs K=1)" width="92%"/>
 </p>
 
-## Resolving the Calibration Trade-Off (`SHq-OPKL-Balanced`)
+## Resolving the Calibration Trade-Off (`SHq-OPKL-Balanced v2`: 100.0% Strict JSON)
 
 <p align="center">
-  <img src="assets/fig3_balanced_tradeoff.png" alt="SHq-OPKL-Balanced resolves C4 and Strict JSON trade-off while beating 4-bit" width="96%"/>
+  <img src="assets/fig3_balanced_tradeoff.png" alt="SHq-OPKL-Balanced v2 recovers 100.0% Strict JSON and beats Iso-LR FineWeb Control by +6.56pp" width="96%"/>
 </p>
 
 ---
@@ -91,7 +121,7 @@ pip install -e .
 ```bash
 shq-opkl \
   --model Qwen/Qwen3-1.7B \
-  --cal-tokens /path/to/balanced_cal.pt \
+  --cal-tokens /path/to/balanced_v2_cal.pt \
   --out ./qwen3_1p7b_shq_opkl \
   --steps 160 \
   --lr 7e-4
@@ -100,7 +130,12 @@ Outputs:
 - `shq_opkl_packed_3bit.safetensors` — bit-exact packed 3-bit integer codes (8 codes / 3 bytes) + FP16 group scales + 16-byte LUT per layer.
 - `folded_fp16_hf/` — orthogonally folded FP16 HuggingFace weights ($\widehat{W}_{\text{orig}} = \widehat{W}_{\text{rot}} Q$) for drop-in `vLLM` / `SGLang` / `transformers` evaluation with zero custom runtime plugins.
 
-### 2. Run Mechanistic Inversion Anatomy
+### 2. Run the Real Fused Triton `W3A16` 16-Byte LUT GPU Benchmark
+```bash
+python -m shq_opkl.triton_kernel --out ./triton_bench_out
+```
+
+### 3. Run Mechanistic Inversion Anatomy
 ```bash
 python -m shq_opkl.anatomy \
   --model-key tier1_primary \
@@ -108,12 +143,12 @@ python -m shq_opkl.anatomy \
   --out ./anatomy_out
 ```
 
-### 3. Verify All Formal Proofs (Lean 4) & Unit Tests
+### 4. Verify All Formal Proofs (Lean 4) & Unit Tests
 ```bash
 # Machine-check all 30 theorems (0 sorry, pure Lean 4 core)
 lean formal/UniLUT3_Proofs.lean
 
-# Run local PyTorch verification suite (14 tests, runs on CPU in ~15s)
+# Run local PyTorch verification suite (15 tests, runs on CPU in ~14s)
 pytest -q tests/test_shq_opkl.py
 ```
 
@@ -121,24 +156,25 @@ pytest -q tests/test_shq_opkl.py
 
 ## Repository Layout
 
-- [`shq_opkl/`](shq_opkl/) — Clean Python package (`transforms.py`, `quantizers.py`, `pipeline.py`, `anatomy.py`, `eval_harness.py`, `cli.py`).
+- [`shq_opkl/`](shq_opkl/) — Clean Python package (`transforms.py`, `quantizers.py`, `triton_kernel.py`, `pipeline.py`, `anatomy.py`, `eval_harness.py`, `cli.py`).
+- [`docs/index.html`](docs/index.html) — Engineering post-mortem blog post ([live on GitHub Pages](https://nagisanzenin.github.io/shq-opkl/)).
 - [`paper/shq_opkl_paper.md`](paper/shq_opkl_paper.md) & [`paper/shq_opkl_paper.tex`](paper/shq_opkl_paper.tex) — Full research manuscript (Markdown + arXiv-ready LaTeX).
-- [`assets/`](assets/) & [`scripts/generate_figures.py`](scripts/generate_figures.py) — Reproducible 300-DPI figures generated directly from `results/`.
+- [`assets/`](assets/) & [`scripts/generate_figures.py`](scripts/generate_figures.py) — Reproducible 300-DPI figures (`fig1`–`fig4`) generated directly from `results/`.
 - [`CITATION.cff`](CITATION.cff) & [`.zenodo.json`](.zenodo.json) — Citation & Zenodo DOI archive metadata.
 - [`formal/UniLUT3_Proofs.lean`](formal/UniLUT3_Proofs.lean) — 30 machine-checked Lean 4 theorems (bit-width accounting, Hadamard/mirror invariance, monotone EM, ARM64 NEON 64B split-byte bijection).
 - [`results/`](results/) — Raw JSON evaluation receipts and pre-registration contract (`prereg.json`).
-- [`tests/test_shq_opkl.py`](tests/test_shq_opkl.py) — Standalone CPU verification suite.
+- [`tests/test_shq_opkl.py`](tests/test_shq_opkl.py) — Standalone CPU verification suite (15 tests).
 
 ## Citation
 
 ```bibtex
-@software{nagisanzenin2026shqopkl,
+@software{duong2026shqopkl,
   title     = {SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning -- And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ},
-  author    = {nagisanzenin},
+  author    = {Duong, Quan},
   year      = {2026},
-  version   = {v0.1.1},
+  version   = {v0.2.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25540638},
+  doi       = {10.5281/zenodo.25540637},
   url       = {https://doi.org/10.5281/zenodo.25540637}
 }
 ```

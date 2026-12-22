@@ -1,10 +1,10 @@
 {
   "title": "SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning — And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ",
   "upload_type": "software",
-  "description": "3.125-bit Single-LUT On-Policy KL post-training quantization surpassing 4-bit PTQ and llama.cpp Q3_K_M on mathematical reasoning, accompanied by 30 machine-checked Lean 4 theorems (0 sorry), mechanistic Logit-Margin Erosion anatomy, standalone 3-bit CLI, and raw JSON evaluation receipts.",
+  "description": "3.125-bit Single-LUT On-Policy KL post-training quantization surpassing 4-bit PTQ and llama.cpp Q3_K_M on mathematical reasoning, now with a real fused 16-byte LUT Triton W3A16 GPU kernel (3.13x Qwen3-8B CUDA-Graph decode speedup, 4.93x linear VRAM reduction), exact iso-step/iso-LR controls, 100.0% Strict JSON recovery (Balanced v2), 30 machine-checked Lean 4 theorems (0 sorry), mechanistic Logit-Margin Erosion anatomy, standalone 3-bit CLI, and raw JSON evaluation receipts.",
   "creators": [
     {
-      "name": "nagisanzenin",
+      "name": "Duong Quan",
       "affiliation": "Independent Researcher"
     }
   ],
@@ -13,6 +13,7 @@
     "3-bit PTQ",
     "On-Policy Knowledge Distillation",
     "Logit-Margin Erosion",
+    "Triton W3A16 Kernel",
     "Lean 4",
     "llama.cpp"
   ],

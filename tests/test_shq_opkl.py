@@ -517,3 +517,32 @@ def test_shq_opkl_cli_packed_3bit_export() -> None:
         unpacked = torch.stack([(p24 >> (3 * j)) & 0x7 for j in range(8)], dim=-1).reshape(-1)
         expected = first_ul.current_discrete_codes().reshape(-1).to(torch.int32)
         assert torch.equal(unpacked[: expected.numel()], expected)
+
+
+def test_triton_3bit_plane_packing_and_linear_parity() -> None:
+    from shq_opkl.triton_kernel import (
+        SHqOPKLTritonLinear,
+        dequantize_3bit_planes_ref,
+        pack_3bit_planes,
+        unpack_3bit_planes,
+    )
+    from shq_opkl.transforms import block_hadamard_transform
+
+    torch.manual_seed(123)
+    out_f, in_f = 96, 256
+    codes = torch.randint(0, 8, (out_f, in_f), dtype=torch.uint8)
+    codes[:, 31::32] = 7
+    planes = pack_3bit_planes(codes)
+    assert planes.shape == (3, in_f // 32, out_f)
+    assert planes.dtype == torch.int32
+    assert torch.equal(unpack_3bit_planes(planes), codes)
+
+    scales = (torch.randn((out_f, in_f // 128)) * 0.05).to(torch.float16)
+    lut = torch.tensor([-1.0, -0.58, -0.26, -0.06, 0.06, 0.26, 0.58, 1.0], dtype=torch.float16)
+    bias = torch.randn((out_f,), dtype=torch.float16) * 0.02
+    q_lin = SHqOPKLTritonLinear.from_unpacked(codes, scales, lut, group_size=128, hadamard_block_size=128, bias=bias)
+    w_ref = dequantize_3bit_planes_ref(q_lin.planes, q_lin.scales_t, q_lin.lut_fp16, group_size=128).float()
+    x = torch.randn((3, in_f), dtype=torch.float32)
+    y_q = q_lin(x, pre_rotated=False)
+    y_ref = torch.nn.functional.linear(block_hadamard_transform(x, 128), w_ref, bias.float())
+    assert (y_q - y_ref).abs().max().item() < 1e-4

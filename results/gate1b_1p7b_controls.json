@@ -1,0 +1,36 @@
+{
+  "stage": "gate1b",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "gate1a_job": "controls_1p7b_fw_iso160,controls_1p7b_bal_v2",
+  "device": "NVIDIA H100 80GB HBM3",
+  "arm_scores_pct": {
+    "B1_shq_g128_s2_iso160": {
+      "gsm8k": 67.63,
+      "math500": 39.8,
+      "strict_json": 75.0,
+      "strict_json_fenced": 75.0
+    },
+    "SHq_OPKL_Balanced_v2": {
+      "gsm8k": 72.55,
+      "math500": 48.0,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    }
+  },
+  "arm_health": {
+    "B1_shq_g128_s2_iso160": {
+      "mean_tokens": 387.36283672347446,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.0720175920835624,
+      "wall_s": 105.99
+    },
+    "SHq_OPKL_Balanced_v2": {
+      "mean_tokens": 375.0907091808686,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.04068169323804288,
+      "wall_s": 86.17
+    }
+  },
+  "verdict": null,
+  "wall_s": 228.0
+}
