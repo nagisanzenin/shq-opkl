@@ -1,0 +1,24 @@
+{
+  "stage": "nemotron_build",
+  "model_id": "nvidia/Nemotron-Labs-Cascade-3-30B-A3B",
+  "overlaps": 0,
+  "rollouts_generated": 159,
+  "rollout_tokens_total": 69576,
+  "imatrix_chunks": 64,
+  "nagi_half_chunks": 32,
+  "sizes_gib": {
+    "Nemotron-30B-A3B-FineWeb-IQ3_XXS.gguf": 16.692,
+    "Nemotron-30B-A3B-Nagi-IQ3_XXS.gguf": 16.692,
+    "Nemotron-30B-A3B-Nagi-IQ3_XS.gguf": 16.703,
+    "Nemotron-30B-A3B-Nagi-Q3_K_M.gguf": 18.486
+  },
+  "timings_s": {
+    "download": 326.52,
+    "convert": 167.49,
+    "rollouts": 270.36,
+    "imatrix_fw": 52.93,
+    "imatrix_nagi": 44.79,
+    "quantize": 416.38
+  },
+  "wall_s": 1279.69
+}

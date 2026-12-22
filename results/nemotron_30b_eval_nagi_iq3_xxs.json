@@ -1,0 +1,19 @@
+{
+  "stage": "nemotron_eval",
+  "model_id": "nvidia/Nemotron-Labs-Cascade-3-30B-A3B",
+  "label": "nagi_iq3_xxs",
+  "gguf_file": "Nemotron-30B-A3B-Nagi-IQ3_XXS.gguf",
+  "gguf_size_mb": 17092.56,
+  "scores_pct": {
+    "gsm8k": 85.22,
+    "math500": 38.0,
+    "avg_math": 61.61,
+    "strict_json": 90.0,
+    "strict_json_fenced": 90.0
+  },
+  "health": {
+    "mean_tokens": 323.94,
+    "infinite_loop_rate": 0.008796
+  },
+  "wall_s": 1206.49
+}

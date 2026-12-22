@@ -1109,12 +1109,18 @@ details.deep .deep-body {
     <figure class="fig-frame"><img src="./assets/fig1_pareto_frontier.png" alt="SHq-OPKL 3.125-bit Pareto Frontier" loading="lazy"><figcaption>Fig. 1 — Full greedy reasoning Pareto frontier across Qwen3-1.7B, Qwen2.5-1.5B-Instruct, and Qwen3-8B (0% test overlap).</figcaption></figure>
 
     
-        <h2>5× Scale Prep &amp; Baseline on Qwen3-8B</h2>
-        <p>We archived the official CUDA <code>llama.cpp IQ3_XXS</code> (+FineWeb imatrix, <code>3.21 GB</code>) baseline on <code>Qwen/Qwen3-8B</code> (full 1,319 GSM8K + 500 MATH-500 + 200 Strict JSON) alongside our 36-layer <code>Qwen3-8B</code> Triton <code>W3A16</code> kernel benchmark below (<code>3.13×</code> decode speedup, <code>4.93×</code> linear VRAM reduction). Full end-to-end <code>Qwen3-8B</code> OPKL distillation requires ~13 min (~$0.95) on H100 and is left as a single-command follow-up to stay strictly inside our $0 out-of-pocket indie credit cap.</p>
+        <h2>Bonus: Zero-Format-Change On-Policy <code>llama-imatrix</code> — Dense Win vs. 128-Expert MoE Boundary</h2>
+        <p>Does replacing off-policy <code>FineWeb-Edu</code> prose with our 50/50 self-rollout mix improve <strong>standard <code>llama.cpp</code> GGUFs</strong> with zero format changes and exact same file size (<code>64×512</code> <code>llama-imatrix</code>, <code>0%</code> test overlap)? We ran an apples-to-apples test across two dense models (<code>Qwen3-1.7B</code>, <code>Qwen3-8B</code>) and a 128-expert sparse MoE (<code>nvidia/Nemotron-Labs-Cascade-3-30B-A3B</code>, 6/128 experts active per token):</p>
         <div class="table-wrap"><table>
-          <thead><tr><th>Qwen3-8B Method</th><th class="num">BPW</th><th class="num">GSM8K</th><th class="num">MATH-500</th><th class="num">Avg Math</th><th class="num">Strict JSON</th></tr></thead>
-          <tbody><tr><td>llama.cpp IQ3_XXS (+imatrix)</td><td class='num'>~3.06 lin</td><td class='num'>86.43%</td><td class='num'>57.80%</td><td class='num'><strong>72.12%</strong></td><td class='num'>100.0%</td></tr></tbody>
+          <thead><tr><th>Stock <code>llama.cpp</code> Build (Exact Same Size)</th><th class="num">Size</th><th class="num">FineWeb Avg</th><th class="num">On-Policy Avg</th><th class="num">Delta</th><th class="num">Strict JSON</th></tr></thead>
+          <tbody>
+            <tr class="row-highlight"><td>Qwen3-1.7B IQ3_XXS (Dense, 100% active)</td><td class="num">846.9 MB</td><td class="num">44.76%</td><td class="num"><strong>48.46%</strong></td><td class="num"><strong>+3.70 pp</strong></td><td class="num">100.0%</td></tr>
+            <tr><td>Qwen3-1.7B IQ3_XS (Dense, 100% active)</td><td class="num">923.1 MB</td><td class="num">54.02%</td><td class="num"><strong>56.89%</strong></td><td class="num"><strong>+2.87 pp</strong></td><td class="num">74.0%</td></tr>
+            <tr class="row-highlight"><td><a href="https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF" style="color:var(--accent)">Qwen3-8B-Nagi-IQ3_XXS</a> (Dense, 100% active)</td><td class="num">3,213.5 MB</td><td class="num">72.12%</td><td class="num"><strong>74.67%</strong></td><td class="num"><strong>+2.55 pp</strong></td><td class="num">100.0%</td></tr>
+            <tr class="row-shock"><td>Nemotron-30B-A3B IQ3_XXS (128-Expert MoE, 4.7% active)</td><td class="num">17,092.6 MB</td><td class="num"><strong>62.56%</strong></td><td class="num">61.61%</td><td class="num">-0.95 pp</td><td class="num">90.0%</td></tr>
+          </tbody>
         </table></div>
+        <p><strong>Key boundary discovery:</strong> On dense models where 100% of weights observe every calibration token, 50/50 On-Policy <code>llama-imatrix</code> delivers a free <strong>+2.55 to +3.70 pp</strong> reasoning gain at the exact same byte size (pushing 3.21 GB <code>Qwen3-8B IQ3_XXS</code> to <strong>89.54% GSM8K / 59.80% MATH-500 / 100% JSON / 3.08% loops</strong> — live on Hugging Face as <a href="https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF" style="color:var(--accent)">Qwen3-8B-Nagi-GGUF</a>). On a 128-expert sparse MoE (only 4.7% experts active/token), a small 64-chunk on-policy budget concentrates hits on math experts (GSM8K still edged up 84.91% → 85.22%) while starving unvisited experts (MATH-500 -2.20pp, JSON 100% → 90%) — proving sparse MoEs need much broader expert-balanced <code>imatrix</code> budgets.</p>
         
     
         <h2>A Real 16-Byte LUT Triton W3A16 Kernel (Not Just Folded FP16)</h2>

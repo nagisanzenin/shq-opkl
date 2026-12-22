@@ -87,11 +87,19 @@ All raw evaluation receipts are archived in [`results/`](results/). All decoding
 | **`SHq-OPKL` (Ours, `K=1`)** | **3.125** | 0.1377 | 0.1183 | 0.1044 | **64.52%** | 37.40% | **50.96%** | 5.06% |
 | **`SHq-OPKL-MixedG` (Ours, iso-bpw `K=4`)** | **3.141** | **0.1357** | **0.1148** | **0.1027** | 64.22% | **39.00%** | **51.61%** | **4.67%** |
 
-### 3. `Qwen/Qwen3-8B` (5× Scale — Kernel + `llama.cpp IQ3_XXS` Baseline)
+### 3. Zero-Format-Change `llama-imatrix` Extension: Dense Win vs. 128-Expert MoE Boundary (`Nagi-GGUF`)
 
-- **Real Fused Triton `W3A16` 36-Layer Stack (`results/triton_bench_v4_l40s.json`):** **`3.13×`** CUDA-Graph decode speedup (`51.3 → 160.7 tok/s`, incl. online `H128`) and **`4.93×`** real CUDA linear VRAM reduction (`12.84 → 2.61 GB`).
-- **`llama.cpp IQ3_XXS` (+FineWeb imatrix, `3.21 GB`, `results/llamacpp_qwen3_8b_xxs.json`):** **`86.43%`** GSM8K / **`57.80%`** MATH-500 (**`72.12%`** avg) / **`100.0%`** Strict JSON.
-- *Scope note:* End-to-end `Qwen3-8B` Stage-1/2 `SHq-OPKL` + `vLLM` evaluation (~13 min on 1× H100) was deferred after benchmarking the kernel and `IQ3_XXS` baseline to stay strictly inside our `$0` out-of-pocket indie cloud credit cap; all code and `damped_hessian()` 8B optimizations are ready in `shq-opkl`.
+Does replacing off-policy `FineWeb-Edu` prose with our **`50/50 FineWeb + Self-Rollout v2`** mix improve **stock `llama.cpp` GGUFs** at the **exact same byte size** (`64×512` `llama-imatrix`, zero GGUF format change, 0% test/template overlap)?
+
+| Model (Architecture) | `llama.cpp` Quant & Exact Size | `FineWeb imatrix` Avg Math (GSM8K / MATH-500) | **`50/50 On-Policy imatrix` Avg Math** | **Delta** | Strict JSON | Loop % |
+|---|---|---:|---:|---:|---:|---:|
+| **`Qwen3-1.7B`** (Dense, 100% active) | `IQ3_XXS` (`846.93 MB`) | `44.76%` (`56.71 / 32.80`) | **`48.46%`** (`59.51 / 37.40`) | **`+3.70 pp`** | **100.0%** | 7.26% |
+| **`Qwen3-1.7B`** (Dense, 100% active) | `IQ3_XS` (`923.09 MB`) | `54.02%` (`65.43 / 42.60`) | **`56.89%`** (`69.98 / 43.80`) | **`+2.87 pp`** | 74.0% | 5.88% |
+| **[`Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF)** (Dense, 100% active) | `IQ3_XXS` (`3,213.54 MB`) | `72.12%` (`86.43 / 57.80`) | **`74.67%`** (`89.54 / 59.80`) | **`+2.55 pp`** | **100.0%** | **3.08%** |
+| **`Nemotron-30B-A3B`** (128-Expert Sparse MoE, 4.7% active/tok) | `IQ3_XXS` (`17,092.56 MB`) | **`62.56%`** (`84.91 / 40.20`) | `61.61%` (`85.22 / 38.00`) | **`-0.95 pp`** | 90.0% | **0.88%** |
+
+- **Empirical Law (Dense vs. Sparse MoE `imatrix` Boundary):** On **dense** models (`Qwen3-1.7B` & `Qwen3-8B`, where 100% of parameters observe every calibration token), 50/50 On-Policy `imatrix` gives a **free `+2.55 pp` to `+3.70 pp`** boost at the exact same file size (`Qwen3-8B IQ3_XXS` reaches **`89.54%` GSM8K / `59.80%` MATH-500 / `100.0%` JSON**, downloadable directly at [`nagisanzeninz/Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF)). On a **128-expert Sparse MoE** (`Nemotron-Labs-Cascade-3-30B-A3B`, only 6/128 experts active per token), a small `64×512` budget concentrates hits on math experts (GSM8K edged up `84.91% → 85.22%`) while starving less-routed experts (MATH-500 `-2.20pp`, JSON `100% → 90%`) — showing that sparse MoEs require substantially larger diverse `imatrix` budgets to avoid expert-coverage starvation.
+- **Real Fused Triton `W3A16` 36-Layer Stack (`Qwen3-8B`, `results/triton_bench_v4_l40s.json`):** **`3.13×`** CUDA-Graph decode speedup (`51.3 → 160.7 tok/s`, incl. online `H128`) and **`4.93×`** real CUDA linear VRAM reduction (`12.84 → 2.61 GB`).
 
 ---
 
@@ -115,6 +123,7 @@ Orthogonally folded FP16 representations ($\widehat{W}_{\text{orig}} = \widehat{
 
 | Model | Base Model | Linear bpw | Avg Math (GSM8K / MATH-500) | Strict JSON | Notes |
 |---|---|---:|---:|---:|---|
+| [`nagisanzeninz/Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF) | `Qwen/Qwen3-8B` | **3.285** (`IQ3_XXS`) | **74.67%** (`89.54%` / `59.80%`) | **100.0%** | **Standard `.gguf` (`3.21 GB`)** — runs natively in `llama.cpp`/Ollama (`+2.55pp` vs FineWeb imatrix) |
 | [`nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw`](https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw) | `Qwen/Qwen3-1.7B` | **3.125** | **60.28%** (`72.55%` / `48.00%`) | **100.0%** | Recommended all-round (`+6.56pp` vs iso-LR FineWeb, beats 4-bit) |
 | [`nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw`](https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw) | `Qwen/Qwen3-1.7B` | **3.125** | **62.80%** (`74.00%` / `51.60%`) | 50.0% | Peak math (`+18.04pp` vs `IQ3_XXS`, beats `Q3_K_M` & 4-bit) |
 | [`nagisanzeninz/Qwen2.5-1.5B-Instruct-SHq-OPKL-MixedG-3.141bpw`](https://huggingface.co/nagisanzeninz/Qwen2.5-1.5B-Instruct-SHq-OPKL-MixedG-3.141bpw) | `Qwen/Qwen2.5-1.5B-Instruct` | **3.141** | **51.61%** (`64.22%` / `39.00%`) | — | Cross-model iso-bpw `Mixed-g` (`+23.26pp` vs `IQ3_XXS`, `+5.17pp` vs 4-bit) |

@@ -1,0 +1,19 @@
+{
+  "stage": "nemotron_eval",
+  "model_id": "nvidia/Nemotron-Labs-Cascade-3-30B-A3B",
+  "label": "fineweb_iq3_xxs",
+  "gguf_file": "Nemotron-30B-A3B-FineWeb-IQ3_XXS.gguf",
+  "gguf_size_mb": 17092.56,
+  "scores_pct": {
+    "gsm8k": 84.91,
+    "math500": 40.2,
+    "avg_math": 62.56,
+    "strict_json": 100.0,
+    "strict_json_fenced": 100.0
+  },
+  "health": {
+    "mean_tokens": 324.53,
+    "infinite_loop_rate": 0.009346
+  },
+  "wall_s": 1202.03
+}

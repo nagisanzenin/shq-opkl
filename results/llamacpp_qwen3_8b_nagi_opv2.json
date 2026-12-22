@@ -1,0 +1,24 @@
+{
+  "stage": "llamacpp_peer",
+  "model_id": "Qwen/Qwen3-8B",
+  "imatrix_source": "balanced_v2",
+  "imatrix_label": "balanced_v2(32_fw+32_opv2_x512)",
+  "peer_scores_pct": {
+    "IQ3_XXS": {
+      "gsm8k": 89.54,
+      "math500": 59.8,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    }
+  },
+  "peer_meta": {
+    "IQ3_XXS": {
+      "gguf_size_mb": 3213.54,
+      "mean_tokens": 398.41,
+      "infinite_loop_rate": 0.030786,
+      "wall_s": 1094.98,
+      "saved_gguf": "Qwen3-8B-balanced_v2-IQ3_XXS.gguf"
+    }
+  },
+  "wall_s": 1198.28
+}
