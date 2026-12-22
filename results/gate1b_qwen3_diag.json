@@ -1,0 +1,48 @@
+{
+  "stage": "gate1b",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "gate1a_job": "diag_qwen3_t2a_frozen",
+  "device": "NVIDIA H100 80GB HBM3",
+  "arm_scores_pct": {
+    "B0_fp16": {
+      "gsm8k": 78.54,
+      "math500": 59.0,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    },
+    "T1a_unilut3_multishq_s1": {
+      "gsm8k": 60.27,
+      "math500": 36.6,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    },
+    "T2a_unilut3_frozen_router_s2": {
+      "gsm8k": 63.68,
+      "math500": 37.2,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    }
+  },
+  "arm_health": {
+    "B0_fp16": {
+      "mean_tokens": 376.01869158878503,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.02473886750962067,
+      "wall_s": 77.49
+    },
+    "T1a_unilut3_multishq_s1": {
+      "mean_tokens": 413.5645959318307,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.09785596481583288,
+      "wall_s": 59.99
+    },
+    "T2a_unilut3_frozen_router_s2": {
+      "mean_tokens": 400.11819681143487,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.0720175920835624,
+      "wall_s": 57.01
+    }
+  },
+  "verdict": null,
+  "wall_s": 234.31
+}

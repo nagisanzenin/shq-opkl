@@ -1,0 +1,133 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\title{\textbf{Why Multi-Format 3-Bit Quantization Fails at Reasoning —\\And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ}}
+\author{nagisanzenin\\Independent Researcher\\\texttt{https://github.com/nagisanzenin/shq-opkl}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Extreme low-bit post-training quantization (3-bit PTQ) routinely optimizes and evaluates surrogate perplexity or next-token KL divergence on off-policy web prose (e.g., WikiText-2, FineWeb-Edu, C4). Through a pre-registered, formally verified study across two distinct reasoning LLM families (\texttt{Qwen3-1.7B} and \texttt{Qwen2.5-1.5B-Instruct}) and official CUDA \texttt{llama.cpp} GGUF baselines (\texttt{IQ3\_XXS}, \texttt{IQ3\_XS}, \texttt{Q3\_K\_M} with FineWeb-Edu importance matrices), we uncover two surprising empirical laws:
+(1)~\textbf{The KL-to-Reasoning Inversion:} Upgrading a 3.125-bit single-LUT quantizer (\texttt{SHq}, $K{=}1$, 16-byte LUT/layer) to a 64-byte multi-format LUT (\texttt{UniLUT-3}, $K{=}4$, 3.141~bpw, backed by 30 machine-checked Lean~4 theorems with 0 \texttt{sorry}) strictly reduces held-out 3-domain KL ($-5.1\%$ to $-11.1\%$), weight Frobenius error ($-2.6\%$), top-1\% outlier error ($-2.7\%$), and residual-stream activation drift at every transformer layer ($-2.2\%$)---\emph{yet degrades multi-step GSM8K accuracy by $-4.09\text{pp}$} ($66.94\% \to 62.85\%$) and spikes repetition loops ($7.2\%\text{--}9.8\%$ vs.\ $2.5\%$ FP16). Mechanistic trajectory anatomy across 17,606 teacher-forced GSM8K response tokens isolates the mechanism: mode-covering Forward KL causes $K{=}4$'s extra format flexibility to flatten logit peaks, \textbf{eroding the top-1 vs.\ runner-up logit margin ($+5.9\%$ worse on numeric/operator tokens, $+14.2\%$ worse on prose words)} and raising greedy argmax flips ($10.565\% \to 10.947\%$).
+(2)~\textbf{SHq-OPKL Surpasses 4-Bit PTQ at 3.125~bpw:} Retaining the simplest $K{=}1$ 16-byte LUT and aligning only FP16 group scales and the 2-scalar sinh grid $(\alpha,c)$ ($<0.8\%$ parameters) via strictly uncontaminated On-Policy Teacher Rollout KL ($0$ test overlap) achieves \textbf{62.80\%} avg math on \texttt{Qwen3-1.7B} ($74.00\%$ GSM8K / $51.60\%$ MATH-500)---beating Stage-1 \texttt{SHq} by $+13.37\text{pp}$, \texttt{llama.cpp IQ3\_XXS} by $+18.04\text{pp}$, \texttt{IQ3\_XS} by $+8.78\text{pp}$, 27\%-larger \texttt{Q3\_K\_M} ($61.40\%$) by $+1.40\text{pp}$, and 28\%-larger 4-bit \texttt{SHq-g16} ($60.13\%$) by $+2.67\text{pp}$. On \texttt{Qwen2.5-1.5B-Instruct}, iso-bpw \texttt{SHq-OPKL-MixedG} (3.141~bpw, upgrading the top $12.5\%$ sensitive params to $g{=}64$ instead of $K{=}4$) reaches \textbf{51.61\%} avg ($+23.26\text{pp}$ vs.\ \texttt{IQ3\_XXS}, $+5.17\text{pp}$ vs.\ 4-bit \texttt{SHq-g16}). Finally, interleaving 50\% FineWeb-Edu prose with 50\% unique on-policy trajectories (\texttt{SHq-OPKL-Balanced}, 3.125~bpw) resolves pure-OPKL's prose/JSON drift ($0.1355$ C4 KL, $0.1664$ Code KL beating 4-bit by $-11.1\%$, $75.0\%$ Strict JSON) while maintaining \textbf{61.87\%} avg math.
+\end{abstract}
+
+\section{Introduction}
+Three-bit post-training quantization (PTQ) promises dramatic VRAM and memory-bandwidth savings for local and edge LLM deployment, yet compact 1.5B--4B reasoning models routinely lose $15\text{--}25\text{pp}$ on multi-step benchmarks (\texttt{GSM8K}, \texttt{MATH-500}) under fast 3-bit quantizers such as \texttt{llama.cpp IQ3\_XXS} or layer-wise \texttt{SHq}. A natural hypothesis---motivated by heterogeneous weight-distribution formats (\texttt{ANT}, \texttt{BitMoD}, \texttt{IF4}, \texttt{Grid Games})---is that dynamically routing each 128-weight group across $K{=}4$ specialized 3-bit lookup tables (64 bytes per layer, fitting cleanly into ARM64 NEON \texttt{TBL} registers at $3.141\text{ bpw}$) should close the 3-bit reasoning gap.
+
+Our pre-registered empirical audit falsified this hypothesis while uncovering a much deeper phenomenon: $K{=}4$ multi-format routing monotonically lowers held-out Forward KL across every tested domain and model, yet actively \emph{hurts} autoregressive multi-step reasoning via \textbf{Logit-Margin Erosion}. Abandoning $K{=}4$ routing in favor of a zero-router $K{=}1$ single 16-byte LUT paired with On-Policy KL distillation (\texttt{SHq-OPKL}) and a 50/50 balanced prose+on-policy mixture (\texttt{SHq-OPKL-Balanced}) breaks the 3-bit Pareto frontier on both tested model families in ${\sim}15$ minutes on a single GPU.
+
+\section{Formal Foundations (Lean 4)}
+All algebraic and bit-packing invariants are machine-checked in \texttt{formal/UniLUT3\_Proofs.lean} (30 theorems, 0 \texttt{sorry}, pure Lean~4 core):
+\begin{itemize}
+  \item \textbf{Exact Bit-Width Accounting (Thm.~1):} With $q{=}3$, group size $g{=}128$, 16-bit FP16 scales, and $K$ LUTs, linear bit-width is $3 + (16 + \log_2 K)/128$: $3.125\text{ bpw}$ ($K{=}1$) and $3.140625\text{ bpw}$ ($K{=}4$). Upgrading exactly $12.5\%$ of linear parameters to $g{=}64$ with $K{=}1$ gives $0.875\times 3.125 + 0.125\times 3.250 = 3.140625\text{ bpw}$---an exact bit-for-bit iso-bpw ablation between format diversity ($K{=}4$) and scale granularity (\texttt{Mixed-g}).
+  \item \textbf{Orthogonal Block-Hadamard \& Mirror Folding (Thms.~2--7):} Orthogonal $128\times 128$ Block-Hadamard rotations satisfy $(XQ)(WQ)^\top = XW^\top$, enabling exact FP16 folding $\widehat{W}_{\text{orig}} = \widehat{W}_{\text{rot}} Q$ for native \texttt{vLLM} serving ($|\Delta\text{KL}| = 7.15\times 10^{-6}$). Signed FP16 scales fold mirror-symmetric shapes at $0$ extra bits.
+  \item \textbf{Subset Embedding, Monotone EM \& 64B NEON Packing (Thms.~8--11):} Grid~0 initialized to $K{=}1$ \texttt{SHq} guarantees Stage-1 MSE of $K{=}4 \le K{=}1$, closed-form Hessian-weighted signed scales guarantee monotone EM descent, and split-byte $4\times 8$ FP16 LUT packing is a bit-exact bijection.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/fig1_pareto_frontier.png}
+  \caption{\textbf{3-Bit Pareto Frontier Breakthrough across Two LLM Families.} At $3.125\text{--}3.141\text{ bpw}$, single-LUT \texttt{SHq-OPKL} and \texttt{SHq-OPKL-Balanced} strictly dominate \texttt{llama.cpp IQ3\_XXS/IQ3\_XS/Q3\_K\_M}, Stage-1/2 \texttt{SHq}, \texttt{UniLUT-3} ($K{=}4$), and 28\%-larger 4-bit \texttt{SHq-g16} ($4.000\text{ bpw}$) on full greedy \texttt{GSM8K} (1,319) + \texttt{MATH-500} (500).}
+  \label{fig:pareto}
+\end{figure*}
+
+\section{Experimental Protocol \& Contamination Guard}
+We evaluate \texttt{Qwen/Qwen3-1.7B} and \texttt{Qwen/Qwen2.5-1.5B-Instruct} (embeddings, \texttt{lm\_head}, and RMSNorms kept FP16) on:
+\begin{enumerate}
+  \item \textbf{3-Domain Held-Out Top-128+Tail Forward KL} ($64\times 2048$ tokens each): \texttt{allenai/c4} (validation), \texttt{codeparrot-clean-valid} (Python), and \texttt{MATH-500}.
+  \item \textbf{Full Downstream Reasoning \& Compliance} (greedy $T{=}0$, \texttt{enable\_thinking=False}): full \texttt{GSM8K} test ($N{=}1{,}319$), full \texttt{MATH-500} test ($N{=}500$), deterministic \texttt{Strict JSON Schema} ($N{=}200$, 4 schemas), and 16-gram$\times 5$ infinite repetition loop rate.
+  \item \textbf{Zero-Overlap On-Policy Rollouts:} FP16 teacher generates 600 rollouts ($T{=}0.7, p{=}0.95$) from strictly train/disjoint prompts (\texttt{openai/gsm8k:train}, \texttt{MATH-lighteval:train}, \texttt{mbpp:train}, and \texttt{FineWeb-Edu} rows ${\ge}4000$). Automated alphanumeric normalization verified \textbf{0 overlaps} against all 1,819 test math problems.
+  \item \textbf{External \texttt{llama.cpp} Peers:} Official CUDA build computing \texttt{llama-imatrix} on the identical \texttt{FineWeb-Edu} calibration split, serving \texttt{IQ3\_XXS}, \texttt{IQ3\_XS}, and \texttt{Q3\_K\_M} on identical chat prompts.
+\end{enumerate}
+
+\section{Finding 1: The KL-to-Reasoning Inversion}
+Figure~\ref{fig:anatomy} summarizes our mechanistic trajectory dissection across 64 greedy FP16 \texttt{GSM8K} solutions ($17{,}606$ response tokens) on \texttt{Qwen3-1.7B}. While $K{=}4$ \texttt{UniLUT-3} outperforms $K{=}1$ \texttt{SHq} on weight Frobenius error ($0.2053$ vs.\ $0.2108$), top-1\% outlier error ($0.0827$ vs.\ $0.0851$), every layer's residual-stream activation drift (L27: $0.5747$ vs.\ $0.5863$), and exact full-vocab KL ($0.1345$ vs.\ $0.1513$, $-11.1\%$), it \emph{loses} $-4.09\text{pp}$ on \texttt{GSM8K} ($62.85\%$ vs.\ $66.94\%$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../assets/fig2_logit_margin_erosion.png}
+  \caption{\textbf{Mechanistic Proof of Logit-Margin Erosion ($K{=}4$ vs.\ $K{=}1$ on \texttt{Qwen3-1.7B}).} Mode-covering Forward KL encourages $K{=}4$'s extra capacity to flatten logit peaks for mid/tail prose tokens, eroding top-1 vs.\ runner-up margins $z_{(1)}-z_{(2)}$ by $+5.9\%$ on numbers/operators and $+14.2\%$ on prose words.}
+  \label{fig:anatomy}
+\end{figure}
+
+Forward KL $\mathrm{KL}(P\|Q) = -\sum_v P(v)\log Q(v) - H(P)$ severely penalizes small $Q(v)$ on secondary tokens in moderate-entropy regimes ($p_{(1)}\in[0.5,0.9)$, where $K{=}4$ cuts KL by $-15.2\%$). Extra format capacity exploits this by damping logit sharpness, eroding $z_{(1)}-z_{(2)}$ across both numeric ($+5.9\%$) and prose ($+14.2\%$) tokens and increasing greedy argmax flips ($10.565\% \to 10.947\%$).
+
+\section{Finding 2: \texttt{SHq-OPKL} \& \texttt{SHq-OPKL-Balanced}}
+Keeping $K{=}1$ (16-byte LUT/layer) and optimizing only relative FP16 scale multipliers and 2-scalar $(\alpha,c)$ with frozen GPTQ 3-bit codes ($C^\infty$-smooth Stage~2, zero atomicAdd contention via parallel CUB LUT backward) yields the Pareto frontier in Table~\ref{tab:qwen3} and Table~\ref{tab:qwen25}.
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{\textbf{\texttt{Qwen/Qwen3-1.7B} Full Benchmark.} Linear bpw (total GGUF bpw in parentheses). All receipts archived in \texttt{results/}.}
+  \label{tab:qwen3}
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    Method & bpw & C4 KL$\downarrow$ & Code KL$\downarrow$ & Math KL$\downarrow$ & GSM8K$\uparrow$ & MATH-500$\uparrow$ & \textbf{Avg Math}$\uparrow$ & JSON$\uparrow$ & Loop$\downarrow$ \\
+    \midrule
+    \texttt{B0\_fp16} (Teacher) & 16.000 & 0.0000 & 0.0000 & 0.0000 & 78.54\% & 59.00\% & \textbf{68.77\%} & 100.0\% & 2.50\% \\
+    \texttt{llama.cpp IQ3\_XXS} & 3.06 (3.47) & --- & --- & --- & 56.71\% & 32.80\% & 44.76\% & 100.0\% & --- \\
+    \texttt{llama.cpp IQ3\_XS} & 3.35 (3.79) & --- & --- & --- & 65.43\% & 42.60\% & 54.02\% & 85.0\% & --- \\
+    \texttt{llama.cpp Q3\_K\_M} & 3.95 (4.20) & --- & --- & --- & 71.19\% & 51.60\% & 61.40\% & 100.0\% & --- \\
+    \texttt{SHq g=16} (4-bit) & 4.000 & 0.1213 & 0.1872 & 0.1672 & 72.86\% & 47.40\% & 60.13\% & --- & --- \\
+    \midrule
+    \texttt{SHq g=128} (S1) & 3.125 & 0.1828 & 0.2805 & 0.2575 & 62.85\% & 36.00\% & 49.43\% & --- & --- \\
+    \texttt{SHq g=128} + FW S2 & 3.125 & 0.1285 & 0.2135 & 0.1920 & 66.94\% & 38.60\% & 52.77\% & --- & --- \\
+    \texttt{UniLUT-3} ($K{=}4$, S2) & 3.141 & 0.1220 & 0.1961 & 0.1803 & 62.85\% & 39.00\% & 50.93\% & 100.0\% & 7.20\% \\
+    \midrule
+    \textbf{\texttt{SHq-OPKL} (Ours)} & \textbf{3.125} & 0.1799 & 0.1828 & \textbf{0.1016} & \textbf{74.00\%} & 51.60\% & \textbf{62.80\%} & 50.0\% & 2.97\% \\
+    \textbf{\texttt{SHq-OPKL-MixedG}} & \textbf{3.141} & 0.1758 & 0.1815 & 0.1020 & 72.63\% & \textbf{51.80\%} & \textbf{62.22\%} & 50.0\% & \textbf{2.36\%} \\
+    \textbf{\texttt{SHq-OPKL-Balanced}} & \textbf{3.125} & \textbf{0.1355} & \textbf{0.1664} & 0.1071 & \textbf{73.54\%} & \textbf{50.20\%} & \textbf{61.87\%} & \textbf{75.0\%} & \textbf{3.85\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \caption{\textbf{\texttt{Qwen/Qwen2.5-1.5B-Instruct} Cross-Model Replication.}}
+  \label{tab:qwen25}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Method & bpw & Math KL$\downarrow$ & GSM8K$\uparrow$ & M500$\uparrow$ & \textbf{Avg}$\uparrow$ \\
+    \midrule
+    \texttt{B0\_fp16} & 16.00 & 0.000 & 71.72\% & 48.00\% & \textbf{59.86\%} \\
+    \texttt{IQ3\_XXS} & 3.06 & --- & 41.70\% & 15.00\% & 28.35\% \\
+    \texttt{SHq g=16} (4b) & 4.00 & 0.118 & 60.88\% & 32.00\% & 46.44\% \\
+    \texttt{SHq g=128} S1 & 3.125 & 0.188 & 52.62\% & 17.20\% & 34.91\% \\
+    \texttt{SHq g=128} S2 & 3.125 & 0.177 & 52.62\% & 20.00\% & 36.31\% \\
+    \texttt{UniLUT-3} $K{=}4$ & 3.141 & 0.170 & 52.77\% & 21.60\% & 37.19\% \\
+    \textbf{\texttt{SHq-OPKL}} & \textbf{3.125} & 0.104 & \textbf{64.52\%} & 37.40\% & \textbf{50.96\%} \\
+    \textbf{\texttt{SHq-OPKL-MixG}} & \textbf{3.141} & \textbf{0.103} & 64.22\% & \textbf{39.00\%} & \textbf{51.61\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../assets/fig3_balanced_tradeoff.png}
+  \caption{\textbf{Resolving the Calibration Trade-Off via 50/50 \texttt{SHq-OPKL-Balanced}.} Interleaving 50\% FineWeb-Edu prose with 50\% unique on-policy rollouts recovers C4 KL ($0.1799\to 0.1355$) and Strict JSON ($50\%\to 75\%$), beats 4-bit on Code KL ($-11.1\%$) and Math KL ($-36.0\%$), and still beats 4-bit \texttt{SHq-g16} and \texttt{Q3\_K\_M} on reasoning.}
+  \label{fig:balanced}
+\end{figure}
+
+\section{Limitations \& Reproducibility}
+Pure math-heavy on-policy calibration degrades non-math structured JSON compliance ($100\%\to 50\%$), which our 50/50 balanced mixture substantially mitigates ($75\%$) while preserving $>4$-bit math and code performance. Unclamped 1-round proximal discrete code refreshes (\texttt{PV-1}) were cleanly rejected by our disjoint-slice monotone KL guard due to heavy-tailed outlier gradient kurtosis ($>10^4$), motivating $\pm 1$ adjacent-bin clamping in future work. Scaling to 4B--8B models and dedicated Triton/GGUF 3-bit kernels remain immediate next steps. Full source, Lean~4 proofs, CLI, and JSON receipts are publicly available at \url{https://github.com/nagisanzenin/shq-opkl}.
+
+\end{document}

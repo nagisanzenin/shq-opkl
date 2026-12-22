@@ -1,0 +1,159 @@
+{
+  "stage": "shq_opkl",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "cal_source": "onpolicy",
+  "mixed_g_frac": 0.125,
+  "opkl_steps": 192,
+  "pv1_step": 128,
+  "opkl_lr": 0.001,
+  "device": "NVIDIA L40S",
+  "arm_kl_by_domain": {
+    "SHq_OPKL": {
+      "c4": 0.17992377455811948,
+      "code": 0.1828214997658506,
+      "math": 0.10161367291584611
+    },
+    "SHq_OPKL_PV1": {
+      "c4": 0.18036623939406127,
+      "code": 0.18301620113197714,
+      "math": 0.10169427958317101
+    },
+    "SHq_OPKL_PV1_MixedG": {
+      "c4": 0.17580990272108465,
+      "code": 0.18153097562026232,
+      "math": 0.10199137649033219
+    }
+  },
+  "arm_train_kl": {
+    "SHq_OPKL": 0.03501938575936947,
+    "SHq_OPKL_PV1": 0.03542245349672157,
+    "SHq_OPKL_PV1_MixedG": 0.034587421076139435
+  },
+  "arm_meta": {
+    "SHq_OPKL": {
+      "bpw_exact": 3.125018,
+      "cal_source": "onpolicy",
+      "train_kl_cal32": 0.03501938575936947,
+      "mixed_g_layers_count": 0,
+      "mixed_g_layers": [],
+      "wall_s": 1069.99,
+      "stage2_summary": {
+        "steps": 192,
+        "start_step": 0,
+        "exported_layers": 196,
+        "initial_kl": 0.13967795623466372,
+        "final_kl": 0.0335511788725853,
+        "pv1_refresh": null
+      }
+    },
+    "SHq_OPKL_PV1": {
+      "bpw_exact": 3.125018,
+      "cal_source": "onpolicy",
+      "train_kl_cal32": 0.03542245349672157,
+      "mixed_g_layers_count": 0,
+      "mixed_g_layers": [],
+      "wall_s": 317.44,
+      "stage2_summary": {
+        "steps": 192,
+        "start_step": 128,
+        "exported_layers": 196,
+        "initial_kl": 0.03795941841963213,
+        "final_kl": 0.03335888576111756,
+        "pv1_refresh": {
+          "val_kl_before": 0.042118,
+          "val_kl_after": 0.042118,
+          "accepted": false,
+          "best_rho": 0.0,
+          "mean_flip_pct": 0.0,
+          "sweep": [
+            {
+              "rho": 0.01,
+              "val_kl": 0.517816,
+              "flip_pct": 0.001
+            },
+            {
+              "rho": 0.03,
+              "val_kl": 12.886847,
+              "flip_pct": 0.015
+            },
+            {
+              "rho": 0.08,
+              "val_kl": 34.544962,
+              "flip_pct": 0.247
+            },
+            {
+              "rho": 0.2,
+              "val_kl": 39.698882,
+              "flip_pct": 2.847
+            }
+          ],
+          "wall_s": 72.06
+        }
+      }
+    },
+    "SHq_OPKL_PV1_MixedG": {
+      "bpw_exact": 3.140643,
+      "cal_source": "onpolicy",
+      "train_kl_cal32": 0.034587421076139435,
+      "mixed_g_layers_count": 17,
+      "mixed_g_layers": [
+        "model.layers.1.mlp.down_proj",
+        "model.layers.0.mlp.up_proj",
+        "model.layers.0.mlp.gate_proj",
+        "model.layers.3.mlp.down_proj",
+        "model.layers.20.mlp.down_proj",
+        "model.layers.22.mlp.down_proj",
+        "model.layers.21.mlp.down_proj",
+        "model.layers.19.mlp.down_proj",
+        "model.layers.23.mlp.down_proj",
+        "model.layers.18.mlp.down_proj",
+        "model.layers.4.mlp.down_proj",
+        "model.layers.26.mlp.down_proj",
+        "model.layers.25.mlp.down_proj",
+        "model.layers.1.self_attn.v_proj",
+        "model.layers.1.self_attn.k_proj",
+        "model.layers.1.self_attn.q_proj",
+        "model.layers.0.self_attn.o_proj"
+      ],
+      "wall_s": 774.41,
+      "stage2_summary": {
+        "steps": 192,
+        "start_step": 0,
+        "exported_layers": 196,
+        "initial_kl": 0.13830088078975677,
+        "final_kl": 0.03278668972779997,
+        "pv1_refresh": {
+          "val_kl_before": 0.041492,
+          "val_kl_after": 0.041492,
+          "accepted": false,
+          "best_rho": 0.0,
+          "mean_flip_pct": 0.0,
+          "sweep": [
+            {
+              "rho": 0.01,
+              "val_kl": 0.545239,
+              "flip_pct": 0.001
+            },
+            {
+              "rho": 0.03,
+              "val_kl": 12.097507,
+              "flip_pct": 0.015
+            },
+            {
+              "rho": 0.08,
+              "val_kl": 43.200289,
+              "flip_pct": 0.244
+            },
+            {
+              "rho": 0.2,
+              "val_kl": 19.379651,
+              "flip_pct": 2.845
+            }
+          ],
+          "wall_s": 69.17
+        }
+      }
+    }
+  },
+  "wall_s": 2307.92
+}

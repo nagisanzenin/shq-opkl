@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning — And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ"
+message: "If you use SHq-OPKL, the Lean 4 formal proofs, or the Logit-Margin Erosion anatomy in your work, please cite it using these metadata."
+type: software
+authors:
+  - alias: "nagisanzenin"
+    name: "nagisanzenin"
+repository-code: "https://github.com/nagisanzenin/shq-opkl"
+url: "https://github.com/nagisanzenin/shq-opkl"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-23"
+keywords:
+  - llm-quantization
+  - post-training-quantization
+  - 3-bit-quantization
+  - on-policy-distillation
+  - reasoning-llms
+  - lean4
+  - llamacpp

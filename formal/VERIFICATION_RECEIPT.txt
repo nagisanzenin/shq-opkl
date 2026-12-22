@@ -1,0 +1,36 @@
+=== LEAN VERSION ===
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+=== TARGET FILE ===
+formal/UniLUT3_Proofs.lean
+=== COMPILE & AXIOM AUDIT ===
+'UniLUT3.theorem1a_bennett_bit_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem1b_per_weight_impossibility' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem1c_group_amortization' depends on axioms: [propext]
+'UniLUT3.theorem2a_scale_sign_mirror_folding' does not depend on any axioms
+'UniLUT3.theorem2b_mirror_dominance' depends on axioms: [propext]
+'UniLUT3.theorem2c_symmetric_range_waste' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem3a_orthogonal_error_invariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem3b_hadamard_entry_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem3c_sylvester_hadamard_orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem3d_hadamard_spike_contraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem4a_hetero_dominates_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem4b_hessian_dominates_unweighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem4c_budget_exchange_optimality' depends on axioms: [propext]
+'UniLUT3.theorem5a_gptq_global_optimality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem5b_coupled_gptq_format_descent' depends on axioms: [propext]
+'UniLUT3.theorem6a_simplex_rounding' depends on axioms: [propext]
+'UniLUT3.theorem6b_discretization_variance_identity' depends on axioms: [propext]
+'UniLUT3.theorem7a_bitpack_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem7b_branchless_lut_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem8a_subsumption_K1_to_K4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem8b_subsumption_K2_to_K4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem8c_strict_subsumption_K4_over_K1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem9a_optimal_centroid_unique' depends on axioms: [propext]
+'UniLUT3.theorem9b_alternating_em_descent' does not depend on any axioms
+'UniLUT3.theorem10a_optimal_signed_scale' depends on axioms: [propext]
+'UniLUT3.theorem10b_auto_mirror_sign_property' depends on axioms: [propext]
+'UniLUT3.theorem11a_split_byte_fp16_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.theorem11b_arm64_neon_tbl_dequant_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.QField.qfield_bennett_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniLUT3.concrete_hetlut3_bit_budget' does not depend on any axioms
+=== EXIT CODE: 0 ===

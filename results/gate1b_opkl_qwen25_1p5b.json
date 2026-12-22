@@ -1,0 +1,48 @@
+{
+  "stage": "gate1b",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "gate1a_job": "shq_opkl_qwen25_1p5b",
+  "device": "NVIDIA H100 80GB HBM3",
+  "arm_scores_pct": {
+    "SHq_OPKL": {
+      "gsm8k": 64.52,
+      "math500": 37.4,
+      "strict_json": 25.0,
+      "strict_json_fenced": 25.0
+    },
+    "SHq_OPKL_PV1": {
+      "gsm8k": 63.84,
+      "math500": 36.8,
+      "strict_json": 25.0,
+      "strict_json_fenced": 25.0
+    },
+    "SHq_OPKL_PV1_MixedG": {
+      "gsm8k": 64.22,
+      "math500": 39.0,
+      "strict_json": 47.5,
+      "strict_json_fenced": 47.5
+    }
+  },
+  "arm_health": {
+    "SHq_OPKL": {
+      "mean_tokens": 361.84387025838373,
+      "p95_tokens": 997.0,
+      "infinite_loop_rate": 0.05057724024189115,
+      "wall_s": 102.85
+    },
+    "SHq_OPKL_PV1": {
+      "mean_tokens": 363.1039032435404,
+      "p95_tokens": 1001.0,
+      "infinite_loop_rate": 0.04892798240791644,
+      "wall_s": 80.75
+    },
+    "SHq_OPKL_PV1_MixedG": {
+      "mean_tokens": 360.5590984057174,
+      "p95_tokens": 943.0,
+      "infinite_loop_rate": 0.04672897196261682,
+      "wall_s": 77.35
+    }
+  },
+  "verdict": null,
+  "wall_s": 306.18
+}

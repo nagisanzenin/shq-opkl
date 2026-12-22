@@ -1,0 +1,147 @@
+{
+  "experiment_id": "unilut3-v1",
+  "created_utc": "2026-12-22",
+  "hypothesis": "At iso-bitwidth (~3.14 bpw, g=128), jointly learned 64-byte Multi-LUT (K=4 3-bit grids with 0-bit signed-scale mirror folding) coupled with GPTQ-Hessian (Stage 1) and End-to-End Top-128+Tail Forward KL Gumbel-STE optimization (Stage 2) outperforms single-format SHq (K=1) and llama.cpp IQ3_XXS on held-out 3-domain KL and downstream reasoning/structured-JSON tasks.",
+  "models": {
+    "tier1_primary": "Qwen/Qwen3-1.7B",
+    "tier1_secondary": "Qwen/Qwen2.5-1.5B-Instruct",
+    "tier2_scale": "Qwen/Qwen3-4B"
+  },
+  "format_spec": {
+    "bit_width_q": 3,
+    "group_size_g": 128,
+    "num_formats_K": 4,
+    "effective_shapes_with_mirror": 8,
+    "scale_bits": 16,
+    "lut_entry_bits": 16,
+    "lut_bytes_per_layer": 64,
+    "target_bpw_g128": 3.140625,
+    "hadamard_block_size_g128": 128,
+    "hadamard_block_size_g16": 16,
+    "sensitive_layers_keep_fp16": [
+      "embed_tokens",
+      "lm_head",
+      "norm",
+      "layernorm",
+      "rotary_emb"
+    ]
+  },
+  "calibration": {
+    "dataset": "HuggingFaceFW/fineweb-edu",
+    "dataset_config": "sample-10BT",
+    "split": "train",
+    "num_sequences": 256,
+    "seq_len": 2048,
+    "seed": 42,
+    "teacher_kl_top_k": 128,
+    "teacher_kl_tail_bucket": true,
+    "teacher_dtype": "float16",
+    "hessian_damp_perc": 0.01
+  },
+  "stage1_config": {
+    "em_iters": 8,
+    "gptq_blocksize": 128,
+    "shq_lever_multipliers": 25,
+    "shq_lever_range": [0.6, 1.4]
+  },
+  "stage2_config": {
+    "epochs": 1,
+    "num_steps": 128,
+    "micro_batch_size": 1,
+    "grad_accum_steps": 4,
+    "seq_len": 2048,
+    "lr_router": 5e-3,
+    "lr_scales": 5e-4,
+    "lr_grids": 5e-4,
+    "tau_start": 1.0,
+    "tau_end": 0.1,
+    "grad_clip_norm": 1.0,
+    "weight_decay": 0.0
+  },
+  "evaluation": {
+    "kl_heldout_domains": {
+      "c4": {
+        "dataset": "allenai/c4",
+        "config": "en",
+        "split": "validation",
+        "num_sequences": 64,
+        "seq_len": 2048
+      },
+      "code": {
+        "dataset": "bigcode/the-stack-smol",
+        "config": "data/python",
+        "split": "train",
+        "fallback_dataset": "codeparrot/codeparrot-clean-valid",
+        "num_sequences": 64,
+        "seq_len": 2048
+      },
+      "math": {
+        "dataset": "HuggingFaceH4/MATH-500",
+        "config": null,
+        "split": "test",
+        "fallback_dataset": "openai/gsm8k",
+        "num_sequences": 64,
+        "seq_len": 2048
+      }
+    },
+    "reasoning_benchmarks": {
+      "gsm8k": {
+        "dataset": "openai/gsm8k",
+        "config": "main",
+        "split": "test",
+        "max_samples": 1319,
+        "decoding": { "temperature": 0.0, "max_tokens": 1024 }
+      },
+      "math500": {
+        "dataset": "HuggingFaceH4/MATH-500",
+        "config": null,
+        "split": "test",
+        "max_samples": 500,
+        "decoding": { "temperature": 0.0, "max_tokens": 1024 }
+      },
+      "strict_json": {
+        "source": "builtin_deterministic_v1",
+        "num_cases": 200,
+        "decoding": { "temperature": 0.0, "max_tokens": 512 }
+      }
+    },
+    "vllm_parity_guard": {
+      "num_prompts": 32,
+      "max_abs_logit_diff": 0.01,
+      "min_top1_agreement": 0.999
+    }
+  },
+  "arms": [
+    { "id": "B0_fp16", "role": "reference_teacher", "bpw_nominal": 16.0, "K": 0, "g": 0, "stage2": false },
+    { "id": "B1_shq_g128", "role": "iso_bpw_primary_baseline", "bpw_nominal": 3.125, "K": 1, "g": 128, "mode": "shq_k1", "stage2": false },
+    { "id": "B1_shq_g128_s2", "role": "iso_bpw_stage2_ablation_baseline", "bpw_nominal": 3.125, "K": 1, "g": 128, "mode": "shq_k1", "stage2": true },
+    { "id": "B1_shq_g16", "role": "high_bpw_micro_baseline", "bpw_nominal": 4.000, "K": 1, "g": 16, "mode": "shq_k1", "stage2": false },
+    { "id": "T1a_unilut3_multishq_s1", "role": "stage1_parametric_ablation", "bpw_nominal": 3.140625, "K": 4, "g": 128, "mode": "multi_shq", "stage2": false },
+    { "id": "T1b_unilut3_free64b_s1", "role": "stage1_free64b", "bpw_nominal": 3.140625, "K": 4, "g": 128, "mode": "free64b", "stage2": false },
+    { "id": "T2a_unilut3_multishq_s2", "role": "stage2_parametric", "bpw_nominal": 3.140625, "K": 4, "g": 128, "mode": "multi_shq", "stage2": true },
+    { "id": "T2a_unilut3_frozen_router_s2", "role": "stage2_parametric_frozen_router_diagnostic", "bpw_nominal": 3.140625, "K": 4, "g": 128, "mode": "multi_shq", "stage2": true, "freeze_router": true },
+    { "id": "T2b_unilut3_free64b_s2", "role": "stage2_free64b_flagship", "bpw_nominal": 3.140625, "K": 4, "g": 128, "mode": "free64b", "stage2": true },
+    { "id": "P1_llamacpp_iq3_xxs", "role": "external_iso_bpw_peer", "bpw_nominal": 3.15, "runner": "llama.cpp" },
+    { "id": "P2_llamacpp_iq3_xs", "role": "external_peer_3p3bpw", "bpw_nominal": 3.35, "runner": "llama.cpp" },
+    { "id": "P3_llamacpp_q3_k_m", "role": "external_higher_bpw_ref", "bpw_nominal": 3.95, "runner": "llama.cpp" }
+  ],
+  "kill_gates": {
+    "gate_1a_kl": {
+      "baseline_arm": "B1_shq_g128",
+      "candidate_arms": ["T2a_unilut3_multishq_s2", "T2b_unilut3_free64b_s2"],
+      "pass_min_rel_kl_reduction_pct_all_domains": 10.0,
+      "strong_pass_rel_kl_reduction_pct": 15.0,
+      "kill_below_rel_kl_reduction_pct": 5.0,
+      "max_free64b_overfit_gap_ratio": 1.25
+    },
+    "gate_1b_reasoning": {
+      "baseline_arm": "B1_shq_g128",
+      "external_peer_arm": "P1_llamacpp_iq3_xxs",
+      "pass_min_avg_delta_pp_vs_shq": 2.0,
+      "pass_min_avg_delta_pp_vs_iq3_xxs": 1.0,
+      "kill_below_avg_delta_pp_vs_shq": 0.5,
+      "max_mean_token_inflation_ratio": 1.15,
+      "max_infinite_loop_rate": 0.05
+    }
+  }
+}

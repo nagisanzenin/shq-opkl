@@ -1,0 +1,42 @@
+{
+  "stage": "gate1a",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "device": "NVIDIA L40S",
+  "arm_kl_by_domain": {
+    "T1a_unilut3_multishq_s1": {
+      "c4": 0.16783573233988136,
+      "code": 0.25746046751737595,
+      "math": 0.24373324704356492
+    },
+    "T2a_unilut3_frozen_router_s2": {
+      "c4": 0.1220457786694169,
+      "code": 0.1961721366387792,
+      "math": 0.1802663856651634
+    }
+  },
+  "arm_train_kl": {
+    "T1a_unilut3_multishq_s1": 0.15881927334703505,
+    "T2a_unilut3_frozen_router_s2": 0.08090779650956392
+  },
+  "arm_meta": {
+    "T1a_unilut3_multishq_s1": {
+      "bpw_nominal": 3.140625,
+      "train_kl_cal32": 0.15881927334703505,
+      "wall_s": 608.24,
+      "stage2_summary": null
+    },
+    "T2a_unilut3_frozen_router_s2": {
+      "bpw_nominal": 3.140625,
+      "train_kl_cal32": 0.08090779650956392,
+      "wall_s": 952.48,
+      "stage2_summary": {
+        "steps": 128,
+        "exported_layers": 196,
+        "initial_kl": 0.16109311114996672,
+        "final_kl": 0.07980502862483263
+      }
+    }
+  },
+  "verdict": null,
+  "wall_s": 1683.34
+}

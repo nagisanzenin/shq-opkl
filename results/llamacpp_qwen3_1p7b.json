@@ -1,0 +1,42 @@
+{
+  "stage": "llamacpp_peer",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "peer_scores_pct": {
+    "IQ3_XXS": {
+      "gsm8k": 56.71,
+      "math500": 32.8,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    },
+    "IQ3_XS": {
+      "gsm8k": 65.43,
+      "math500": 42.6,
+      "strict_json": 85.0,
+      "strict_json_fenced": 85.0
+    },
+    "Q3_K_M": {
+      "gsm8k": 71.19,
+      "math500": 51.6,
+      "strict_json": 100.0,
+      "strict_json_fenced": 100.0
+    }
+  },
+  "peer_meta": {
+    "IQ3_XXS": {
+      "gguf_size_mb": 846.93,
+      "mean_tokens": 375.78,
+      "wall_s": 633.33
+    },
+    "IQ3_XS": {
+      "gguf_size_mb": 923.09,
+      "mean_tokens": 392.94,
+      "wall_s": 611.35
+    },
+    "Q3_K_M": {
+      "gguf_size_mb": 1023.53,
+      "mean_tokens": 389.07,
+      "wall_s": 515.13
+    }
+  },
+  "wall_s": 1796.59
+}

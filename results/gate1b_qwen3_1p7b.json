@@ -1,0 +1,82 @@
+{
+  "stage": "gate1b",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "gate1a_job": "gate1a_qwen3_1p7b_v2",
+  "device": "NVIDIA H100 80GB HBM3",
+  "arm_scores_pct": {
+    "B0_fp16": {
+      "gsm8k": 78.54,
+      "math500": 59.0,
+      "strict_json": 0.0,
+      "strict_json_fenced": 0.0
+    },
+    "B1_shq_g128": {
+      "gsm8k": 62.85,
+      "math500": 36.0,
+      "strict_json": 0.0,
+      "strict_json_fenced": 0.0
+    },
+    "B1_shq_g128_s2": {
+      "gsm8k": 66.94,
+      "math500": 38.6,
+      "strict_json": 0.0,
+      "strict_json_fenced": 0.0
+    },
+    "B1_shq_g16": {
+      "gsm8k": 72.86,
+      "math500": 47.4,
+      "strict_json": 0.0,
+      "strict_json_fenced": 0.0
+    },
+    "T2a_unilut3_multishq_s2": {
+      "gsm8k": 62.85,
+      "math500": 39.0,
+      "strict_json": 0.0,
+      "strict_json_fenced": 0.0
+    }
+  },
+  "arm_health": {
+    "B0_fp16": {
+      "mean_tokens": 376.01869158878503,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.24463991203958219,
+      "wall_s": 115.9
+    },
+    "B1_shq_g128": {
+      "mean_tokens": 406.5948323254535,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.2682792743265531,
+      "wall_s": 82.21
+    },
+    "B1_shq_g128_s2": {
+      "mean_tokens": 388.87575590984056,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.26223199560197913,
+      "wall_s": 81.87
+    },
+    "B1_shq_g16": {
+      "mean_tokens": 353.0368334249588,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.23529411764705882,
+      "wall_s": 78.79
+    },
+    "T2a_unilut3_multishq_s2": {
+      "mean_tokens": 400.69543705332603,
+      "p95_tokens": 1024.0,
+      "infinite_loop_rate": 0.29356789444749865,
+      "wall_s": 87.19
+    }
+  },
+  "verdict": {
+    "gate": "Gate 1B (Reasoning + Strict JSON)",
+    "verdict": "KILL_DEGENERATE_OUTPUT",
+    "candidate_arm": "T2a_unilut3_multishq_s2",
+    "candidate_avg_pct": 33.949999999999996,
+    "baseline_avg_pct": 32.949999999999996,
+    "delta_vs_shq_pp": 1.0,
+    "delta_vs_iq3_xxs_pp": null,
+    "token_inflation_ratio": 1.0656263797958414,
+    "infinite_loop_rate": 0.29356789444749865
+  },
+  "wall_s": 522.51
+}

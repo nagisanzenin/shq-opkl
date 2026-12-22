@@ -1,0 +1,30 @@
+{
+  "stage": "gate1a",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "device": "NVIDIA L40S",
+  "arm_kl_by_domain": {
+    "T2a_unilut3_multishq_s2": {
+      "c4": 0.09181388176511973,
+      "code": 0.13493729382753372,
+      "math": 0.17022125283256173
+    }
+  },
+  "arm_train_kl": {
+    "T2a_unilut3_multishq_s2": 0.06666032352950424
+  },
+  "arm_meta": {
+    "T2a_unilut3_multishq_s2": {
+      "bpw_nominal": 3.140625,
+      "train_kl_cal32": 0.06666032352950424,
+      "wall_s": 2077.46,
+      "stage2_summary": {
+        "steps": 128,
+        "exported_layers": 196,
+        "initial_kl": 0.11148467054590583,
+        "final_kl": 0.06670148274861276
+      }
+    }
+  },
+  "verdict": null,
+  "wall_s": 2206.63
+}

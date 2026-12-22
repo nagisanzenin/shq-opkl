@@ -1,0 +1,21 @@
+{
+  "title": "SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning — And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ",
+  "upload_type": "software",
+  "description": "3.125-bit Single-LUT On-Policy KL post-training quantization surpassing 4-bit PTQ and llama.cpp Q3_K_M on mathematical reasoning, accompanied by 30 machine-checked Lean 4 theorems (0 sorry), mechanistic Logit-Margin Erosion anatomy, standalone 3-bit CLI, and raw JSON evaluation receipts.",
+  "creators": [
+    {
+      "name": "nagisanzenin",
+      "affiliation": "Independent Researcher"
+    }
+  ],
+  "keywords": [
+    "LLM Quantization",
+    "3-bit PTQ",
+    "On-Policy Knowledge Distillation",
+    "Logit-Margin Erosion",
+    "Lean 4",
+    "llama.cpp"
+  ],
+  "license": "MIT",
+  "access_right": "open"
+}

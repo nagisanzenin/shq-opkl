@@ -1,0 +1,54 @@
+{
+  "stage": "gen_onpolicy",
+  "models": {
+    "tier1_primary": {
+      "model_id": "Qwen/Qwen3-1.7B",
+      "out_pt": "/results/cache/tokenized/Qwen__Qwen3-1.7B/onpolicy_cal.pt",
+      "shape": [
+        256,
+        2048
+      ],
+      "prompts_generated": 600,
+      "total_teacher_generated_tokens": 256546,
+      "wrapped_sequences": 103,
+      "sources": {
+        "gsm_train": 240,
+        "math_train": "DigitalLearningGmbH/MATH-lighteval",
+        "code_train": "google-research-datasets/mbpp",
+        "fineweb_fresh": 100
+      },
+      "contamination_guard": {
+        "checked_against_gsm8k_test": 1319,
+        "checked_against_math500_test": 500,
+        "rejected_overlap_prompts": 0,
+        "final_overlap_count": 0
+      },
+      "wall_s": 82.65
+    },
+    "tier1_secondary": {
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "out_pt": "/results/cache/tokenized/Qwen__Qwen2.5-1.5B-Instruct/onpolicy_cal.pt",
+      "shape": [
+        256,
+        2048
+      ],
+      "prompts_generated": 600,
+      "total_teacher_generated_tokens": 237089,
+      "wrapped_sequences": 108,
+      "sources": {
+        "gsm_train": 240,
+        "math_train": "DigitalLearningGmbH/MATH-lighteval",
+        "code_train": "google-research-datasets/mbpp",
+        "fineweb_fresh": 100
+      },
+      "contamination_guard": {
+        "checked_against_gsm8k_test": 1319,
+        "checked_against_math500_test": 500,
+        "rejected_overlap_prompts": 0,
+        "final_overlap_count": 0
+      },
+      "wall_s": 54.82
+    }
+  },
+  "wall_s": 164.34
+}

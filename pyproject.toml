@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shq-opkl"
+version = "0.1.0"
+description = "3.125-bit Single-LUT On-Policy KL Post-Training Quantization for Reasoning LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "torch>=2.4.0",
+    "transformers>=4.48.0",
+    "safetensors>=0.4.0",
+    "jsonschema>=4.20.0",
+    "numpy>=1.24.0,<2.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "datasets>=3.0.0"]
+
+[project.scripts]
+shq-opkl = "shq_opkl.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["shq_opkl*"]

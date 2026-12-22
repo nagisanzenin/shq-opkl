@@ -1,0 +1,191 @@
+{
+  "stage": "shq_opkl",
+  "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+  "cal_source": "onpolicy",
+  "mixed_g_frac": 0.125,
+  "opkl_steps": 192,
+  "pv1_step": 128,
+  "opkl_lr": 0.001,
+  "device": "NVIDIA L40S",
+  "arm_kl_by_domain": {
+    "SHq_OPKL": {
+      "c4": 0.137711314833723,
+      "code": 0.11831191013334319,
+      "math": 0.10439571493770927
+    },
+    "SHq_OPKL_PV1": {
+      "c4": 0.13784275820944458,
+      "code": 0.11833783355541527,
+      "math": 0.10400967067107558
+    },
+    "SHq_OPKL_PV1_MixedG": {
+      "c4": 0.13565577240660787,
+      "code": 0.11475945636630058,
+      "math": 0.10267890815157443
+    }
+  },
+  "arm_train_kl": {
+    "SHq_OPKL": 0.03649324418074684,
+    "SHq_OPKL_PV1": 0.03657310004928149,
+    "SHq_OPKL_PV1_MixedG": 0.03571032694890164
+  },
+  "arm_meta": {
+    "SHq_OPKL": {
+      "bpw_exact": 3.125019,
+      "cal_source": "onpolicy",
+      "train_kl_cal32": 0.03649324418074684,
+      "mixed_g_layers_count": 0,
+      "mixed_g_layers": [],
+      "wall_s": 1213.8,
+      "stage2_summary": {
+        "steps": 192,
+        "start_step": 0,
+        "exported_layers": 196,
+        "initial_kl": 0.10053661302663386,
+        "final_kl": 0.03726753155933693,
+        "pv1_refresh": null
+      }
+    },
+    "SHq_OPKL_PV1": {
+      "bpw_exact": 3.125019,
+      "cal_source": "onpolicy",
+      "train_kl_cal32": 0.03657310004928149,
+      "mixed_g_layers_count": 0,
+      "mixed_g_layers": [],
+      "wall_s": 311.19,
+      "stage2_summary": {
+        "steps": 192,
+        "start_step": 128,
+        "exported_layers": 196,
+        "initial_kl": 0.041086809025728144,
+        "final_kl": 0.037033832573797554,
+        "pv1_refresh": {
+          "val_kl_before": 0.039913,
+          "val_kl_after": 0.039913,
+          "accepted": false,
+          "best_rho": 0.0,
+          "mean_flip_pct": 0.0,
+          "sweep": [
+            {
+              "rho": 0.01,
+              "val_kl": 0.227721,
+              "flip_pct": 0.0
+            },
+            {
+              "rho": 0.03,
+              "val_kl": 12.013159,
+              "flip_pct": 0.01
+            },
+            {
+              "rho": 0.08,
+              "val_kl": 17.058524,
+              "flip_pct": 0.208
+            },
+            {
+              "rho": 0.2,
+              "val_kl": 40.859053,
+              "flip_pct": 2.959
+            }
+          ],
+          "wall_s": 69.19
+        }
+      }
+    },
+    "SHq_OPKL_PV1_MixedG": {
+      "bpw_exact": 3.140625,
+      "cal_source": "onpolicy",
+      "train_kl_cal32": 0.03571032694890164,
+      "mixed_g_layers_count": 49,
+      "mixed_g_layers": [
+        "model.layers.0.mlp.up_proj",
+        "model.layers.0.mlp.gate_proj",
+        "model.layers.3.mlp.down_proj",
+        "model.layers.26.self_attn.v_proj",
+        "model.layers.26.self_attn.k_proj",
+        "model.layers.26.self_attn.q_proj",
+        "model.layers.27.self_attn.v_proj",
+        "model.layers.27.self_attn.k_proj",
+        "model.layers.27.self_attn.q_proj",
+        "model.layers.5.mlp.down_proj",
+        "model.layers.25.self_attn.k_proj",
+        "model.layers.25.self_attn.q_proj",
+        "model.layers.25.self_attn.v_proj",
+        "model.layers.4.mlp.down_proj",
+        "model.layers.15.self_attn.k_proj",
+        "model.layers.24.self_attn.q_proj",
+        "model.layers.24.self_attn.k_proj",
+        "model.layers.0.self_attn.o_proj",
+        "model.layers.15.self_attn.v_proj",
+        "model.layers.15.self_attn.q_proj",
+        "model.layers.1.self_attn.k_proj",
+        "model.layers.24.self_attn.v_proj",
+        "model.layers.23.self_attn.q_proj",
+        "model.layers.23.self_attn.k_proj",
+        "model.layers.12.self_attn.o_proj",
+        "model.layers.7.self_attn.o_proj",
+        "model.layers.25.self_attn.o_proj",
+        "model.layers.1.self_attn.v_proj",
+        "model.layers.1.self_attn.q_proj",
+        "model.layers.23.self_attn.v_proj",
+        "model.layers.0.mlp.down_proj",
+        "model.layers.21.mlp.down_proj",
+        "model.layers.17.self_attn.o_proj",
+        "model.layers.0.self_attn.v_proj",
+        "model.layers.3.self_attn.o_proj",
+        "model.layers.14.self_attn.k_proj",
+        "model.layers.16.self_attn.k_proj",
+        "model.layers.16.self_attn.v_proj",
+        "model.layers.16.self_attn.q_proj",
+        "model.layers.14.self_attn.q_proj",
+        "model.layers.0.self_attn.k_proj",
+        "model.layers.22.mlp.down_proj",
+        "model.layers.14.self_attn.v_proj",
+        "model.layers.10.self_attn.o_proj",
+        "model.layers.9.self_attn.o_proj",
+        "model.layers.19.self_attn.o_proj",
+        "model.layers.13.self_attn.v_proj",
+        "model.layers.18.self_attn.q_proj",
+        "model.layers.18.self_attn.v_proj"
+      ],
+      "wall_s": 761.21,
+      "stage2_summary": {
+        "steps": 192,
+        "start_step": 0,
+        "exported_layers": 196,
+        "initial_kl": 0.1004132404923439,
+        "final_kl": 0.03554479035665281,
+        "pv1_refresh": {
+          "val_kl_before": 0.039829,
+          "val_kl_after": 0.039829,
+          "accepted": false,
+          "best_rho": 0.0,
+          "mean_flip_pct": 0.0,
+          "sweep": [
+            {
+              "rho": 0.01,
+              "val_kl": 0.099805,
+              "flip_pct": 0.0
+            },
+            {
+              "rho": 0.03,
+              "val_kl": 9.189458,
+              "flip_pct": 0.009
+            },
+            {
+              "rho": 0.08,
+              "val_kl": 15.390619,
+              "flip_pct": 0.182
+            },
+            {
+              "rho": 0.2,
+              "val_kl": 28.002364,
+              "flip_pct": 2.935
+            }
+          ],
+          "wall_s": 66.92
+        }
+      }
+    }
+  },
+  "wall_s": 2452.25
+}
