@@ -124,8 +124,17 @@ Teacher-forcing 64 greedy `B0_fp16` GSM8K solutions (`17,606` response tokens) t
 | **`SHq_OPKL` (Ours, `K=1`)** | **3.125** | 0.1377 | 0.1183 | 0.1044 | **64.52%** | 37.40% | **50.96%** | 25.0% | 5.06% |
 | **`SHq_OPKL_PV1_MixedG` (Ours)** | **3.141** | **0.1357** | **0.1148** | **0.1027** | 64.22% | **39.00%** | **51.61%** | 47.5% | **4.67%** |
 
-#### Table 3: `Qwen/Qwen3-8B` (5× Scale Systems & `llama.cpp` Baseline)
-On `Qwen/Qwen3-8B` (36 layers, `d=4096, d_ff=12288`), we benchmarked the full 36-layer fused Triton `W3A16` linear stack (**`3.13×`** decode speedup, **`4.93×`** linear CUDA VRAM reduction; Section 6) and archived the official CUDA `llama.cpp IQ3_XXS` (+FineWeb imatrix, `3,213.54 MB` / `3.285 bpw`) baseline in `results/llamacpp_qwen3_8b_xxs.json`: **`86.43%` GSM8K / `57.80%` MATH-500 (`72.12%` avg) / `100.0%` Strict JSON**. Full end-to-end 8B `SHq-OPKL` + `vLLM` accuracy evaluation (~13 min on 1× H100) is deferred to stay strictly within our `$0` out-of-pocket indie credit budget.
+#### Table 3: Zero-Format-Change `llama-imatrix` Extension — Dense Win vs. 128-Expert MoE Boundary
+To test whether our 50/50 On-Policy calibration recipe improves *stock* `llama.cpp` GGUFs without changing any quantization format or file size (identical `--chunks 64 -c 512` budget, `0%` test overlap, full 1,319 GSM8K + 500 MATH-500 + 200 Strict JSON), we benchmarked `FineWeb` vs. `50/50 On-Policy` `llama-imatrix` across two dense models (`Qwen3-1.7B`, `Qwen3-8B`) and a 128-expert hybrid Sparse MoE (`nvidia/Nemotron-Labs-Cascade-3-30B-A3B`, `6/128 = 4.7%` active experts/token; detailed analysis in [`docs/DENSE_VS_MOE_IMATRIX.md`](../docs/DENSE_VS_MOE_IMATRIX.md)):
+
+| Model (Arch) | Quant & Exact Size | FineWeb `imatrix` | 50/50 On-Policy `imatrix` | **Delta** | Strict JSON | Loop % |
+|---|---|---:|---:|---:|---:|---:|
+| `Qwen3-1.7B` (Dense) | `IQ3_XXS` (`846.93 MB`) | `44.76%` (`56.71 / 32.80`) | **`48.46%`** (`59.51 / 37.40`) | **`+3.70 pp`** | `100.0%` | `7.26%` |
+| `Qwen3-1.7B` (Dense) | `IQ3_XS` (`923.09 MB`) | `54.02%` (`65.43 / 42.60`) | **`56.89%`** (`69.98 / 43.80`) | **`+2.87 pp`** | `74.0%` | `5.88%` |
+| `Qwen3-8B` (Dense) | `IQ3_XXS` (`3,213.54 MB`) | `72.12%` (`86.43 / 57.80`) | **`74.67%`** (`89.54 / 59.80`) | **`+2.55 pp`** | **`100.0%`** | **`3.08%`** |
+| `Nemotron-30B-A3B` (128-Exp MoE) | `IQ3_XXS` (`17,092.56 MB`) | **`62.56%`** (`84.91 / 40.20`) | `61.61%` (`85.22 / 38.00`) | **`-0.95 pp`** | `90.0%` | **`0.88%`** |
+
+On dense models (100% parameters active per token), 50/50 On-Policy `imatrix` yields a free **`+2.55` to `+3.70 pp`** gain (`Qwen3-8B-Nagi-GGUF` published at `huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF`). On a 128-expert Sparse MoE, a small 64-chunk on-policy budget still nudged narrow arithmetic (`GSM8K` `+0.31 pp`) while starving less-routed experts (`MATH-500` `-2.20 pp`, `Strict JSON` `100% → 90%`) — establishing **Expert-Coverage Starvation** as the key architectural boundary for low-budget MoE `imatrix` calibration.
 
 ---
 
