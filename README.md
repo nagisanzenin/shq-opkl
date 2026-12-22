@@ -3,6 +3,7 @@
 **3.125-bit Single-LUT On-Policy KL Post-Training Quantization with a real fused Triton `W3A16` GPU kernel (`3.13×` `Qwen3-8B` decode speedup, `4.93×` linear VRAM reduction) — beating 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning, with `100.0%` Strict JSON compliance and a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
 
 [![DOI](https://zenodo.org/badge/github/1507573326.svg)](https://doi.org/10.5281/zenodo.25540637)
+[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-3%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
 [![Blog Post](https://img.shields.io/badge/Blog-Post--Mortem-E06D53.svg)](https://nagisanzenin.github.io/shq-opkl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-30%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/UniLUT3_Proofs.lean)
@@ -105,6 +106,20 @@ All raw evaluation receipts are archived in [`results/`](results/). All decoding
 <p align="center">
   <img src="assets/fig3_balanced_tradeoff.png" alt="SHq-OPKL-Balanced v2 recovers 100.0% Strict JSON and beats Iso-LR FineWeb Control by +6.56pp" width="96%"/>
 </p>
+
+---
+
+## Pre-Quantized Checkpoints (Hugging Face)
+
+Orthogonally folded FP16 representations ($\widehat{W}_{\text{orig}} = \widehat{W}_{\text{rot}} Q$, `|ΔKL| = 7.15e-6`, Theorems 2–7) for zero-plugin reproducibility directly in stock `vLLM`, `SGLang`, or `transformers`:
+
+| Model | Base Model | Linear bpw | Avg Math (GSM8K / MATH-500) | Strict JSON | Notes |
+|---|---|---:|---:|---:|---|
+| [`nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw`](https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw) | `Qwen/Qwen3-1.7B` | **3.125** | **60.28%** (`72.55%` / `48.00%`) | **100.0%** | Recommended all-round (`+6.56pp` vs iso-LR FineWeb, beats 4-bit) |
+| [`nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw`](https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw) | `Qwen/Qwen3-1.7B` | **3.125** | **62.80%** (`74.00%` / `51.60%`) | 50.0% | Peak math (`+18.04pp` vs `IQ3_XXS`, beats `Q3_K_M` & 4-bit) |
+| [`nagisanzeninz/Qwen2.5-1.5B-Instruct-SHq-OPKL-MixedG-3.141bpw`](https://huggingface.co/nagisanzeninz/Qwen2.5-1.5B-Instruct-SHq-OPKL-MixedG-3.141bpw) | `Qwen/Qwen2.5-1.5B-Instruct` | **3.141** | **51.61%** (`64.22%` / `39.00%`) | — | Cross-model iso-bpw `Mixed-g` (`+23.26pp` vs `IQ3_XXS`, `+5.17pp` vs 4-bit) |
+
+*(For real 3.125-bit GPU memory savings [`4.89×–4.93×`] and CUDA-Graph decode speedups [`1.44×–3.13×`], use [`shq_opkl/triton_kernel.py`](shq_opkl/triton_kernel.py).)*
 
 ---
 

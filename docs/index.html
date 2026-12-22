@@ -1134,6 +1134,12 @@ details.deep .deep-body {
 shq-opkl --model Qwen/Qwen3-1.7B --cal-tokens ./balanced_v2_cal.pt --out ./out_q3 --steps 160 --lr 7e-4
 python -m shq_opkl.triton_kernel --bench   # Real 16-byte LUT Triton W3A16 GPU benchmark</pre>
     <p>
+      <strong>Pre-quantized Hugging Face checkpoints</strong> (orthogonally folded FP16 for zero-plugin <code>vLLM</code>/<code>transformers</code> verification):
+      <a href="https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw" style="color:var(--accent)">Qwen3-1.7B Balanced v2 (100% JSON)</a> ·
+      <a href="https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw" style="color:var(--accent)">Qwen3-1.7B Pure OPKL (62.80% avg)</a> ·
+      <a href="https://huggingface.co/nagisanzeninz/Qwen2.5-1.5B-Instruct-SHq-OPKL-MixedG-3.141bpw" style="color:var(--accent)">Qwen2.5-1.5B MixedG (51.61% avg)</a>.
+    </p>
+    <p>
       Every experiment receipt JSON, Lean 4 proof (<code>formal/UniLUT3_Proofs.lean</code>), mechanistic anatomy script, and Triton kernel is MIT-licensed in <a href="https://github.com/nagisanzenin/shq-opkl" style="color:var(--accent)">nagisanzenin/shq-opkl</a> and archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.25540637" style="color:var(--accent)">DOI 10.5281/zenodo.25540637</a>).
     </p>
   </article>
