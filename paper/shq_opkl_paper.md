@@ -1,7 +1,8 @@
 # Why Multi-Format 3-Bit Quantization Fails at Reasoning — And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ
 
-**Authors:** Nagisanzenin Quantization Lab  
-**Code & Formal Proofs (Lean 4, 30 theorems, 0 sorry):** `github.com/nagisanzenin/quantization-llm`  
+**Authors:** nagisanzenin (Independent Researcher)  
+**Code & Formal Proofs (Lean 4, 30 theorems, 0 sorry):** `https://github.com/nagisanzenin/shq-opkl`  
+**Archival DOI (Zenodo):** `10.5281/zenodo.25540638` (Concept DOI: `10.5281/zenodo.25540637`)  
 **Date:** December 2026
 
 ---

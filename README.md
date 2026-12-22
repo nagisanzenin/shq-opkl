@@ -2,6 +2,7 @@
 
 **3.125-bit Single-LUT On-Policy KL Post-Training Quantization that beats 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning — plus a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
 
+[![DOI](https://zenodo.org/badge/github/1507573326.svg)](https://doi.org/10.5281/zenodo.25540637)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-30%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/UniLUT3_Proofs.lean)
 [![Release v0.1.1](https://img.shields.io/badge/Release-v0.1.1-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.1.1)
@@ -131,10 +132,13 @@ pytest -q tests/test_shq_opkl.py
 ## Citation
 
 ```bibtex
-@misc{nagisanzenin2026shqopkl,
-  title={Why Multi-Format 3-Bit Quantization Fails at Reasoning -- And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ},
-  author={nagisanzenin},
-  year={2026},
-  howpublished={\url{https://github.com/nagisanzenin/shq-opkl}}
+@software{nagisanzenin2026shqopkl,
+  title     = {SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning -- And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ},
+  author    = {nagisanzenin},
+  year      = {2026},
+  version   = {v0.1.1},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25540638},
+  url       = {https://doi.org/10.5281/zenodo.25540637}
 }
 ```
