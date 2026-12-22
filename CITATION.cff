@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/nagisanzenin/shq-opkl"
 url: "https://github.com/nagisanzenin/shq-opkl"
 license: MIT
-version: "0.1.0"
+version: "0.1.1"
 date-released: "2026-12-23"
 keywords:
   - llm-quantization

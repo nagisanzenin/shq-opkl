@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-30%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/UniLUT3_Proofs.lean)
-[![Release v0.1.0](https://img.shields.io/badge/Release-v0.1.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.1.0)
+[![Release v0.1.1](https://img.shields.io/badge/Release-v0.1.1-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.1.1)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 
 <p align="center">

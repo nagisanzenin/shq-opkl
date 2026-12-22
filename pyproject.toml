@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shq-opkl"
-version = "0.1.0"
+version = "0.1.1"
 description = "3.125-bit Single-LUT On-Policy KL Post-Training Quantization for Reasoning LLMs"
 readme = "README.md"
 requires-python = ">=3.10"
