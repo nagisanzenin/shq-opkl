@@ -9,13 +9,13 @@ authors:
 repository-code: "https://github.com/nagisanzenin/shq-opkl"
 url: "https://github.com/nagisanzenin/shq-opkl"
 license: MIT
-version: "0.4.0"
+version: "0.5.0"
 date-released: "2026-12-23"
 doi: "10.5281/zenodo.25540637"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25540637"
-    description: "Zenodo concept DOI (always resolves to latest release including v0.4.0)"
+    description: "Zenodo concept DOI (always resolves to latest release including v0.5.0)"
   - type: doi
     value: "10.5281/zenodo.25540638"
     description: "Zenodo archival DOI for v0.1.1"

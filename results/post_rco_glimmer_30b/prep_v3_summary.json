@@ -1,0 +1,59 @@
+{
+  "stage": "post_rco_prep",
+  "bf16_path": "/results/cache/glimmer_ggufs/Muse-Glimmer-1.5-30B-BF16.gguf",
+  "gsq_path": "/results/cache/glimmer_ggufs/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf",
+  "verify_logits": {
+    "ok": true,
+    "matches": 3,
+    "total": 3,
+    "max_lp_diff": 0.0052,
+    "checks": [
+      {
+        "prompt": "The capital of France is",
+        "lcpp_top_id": 13796,
+        "pt_top_id": 13796,
+        "lcpp_lp": -0.3426,
+        "pt_lp_at_lcpp": -0.3478,
+        "abs_lp_diff": 0.0052,
+        "top1_match": true
+      },
+      {
+        "prompt": "def fibonacci(n):\n    if n <= 1:\n  ",
+        "lcpp_top_id": 105436,
+        "pt_top_id": 105436,
+        "lcpp_lp": -0.0093,
+        "pt_lp_at_lcpp": -0.0095,
+        "abs_lp_diff": 0.0002,
+        "top1_match": true
+      },
+      {
+        "prompt": "Solve step by step: What is 17 * 23",
+        "lcpp_top_id": 220,
+        "pt_top_id": 220,
+        "lcpp_lp": -0.2875,
+        "pt_lp_at_lcpp": -0.2894,
+        "abs_lp_diff": 0.0019,
+        "top1_match": true
+      }
+    ]
+  },
+  "train_seqs": 221,
+  "val_seqs": 32,
+  "val_slices": {
+    "fineweb": [
+      0,
+      16
+    ],
+    "code": [
+      16,
+      24
+    ],
+    "math_science": [
+      24,
+      32
+    ]
+  },
+  "seq_len": 1024,
+  "teacher_extract_s": 80.54,
+  "wall_s": 579.53
+}

@@ -1,0 +1,97 @@
+{
+  "stage": "post_rco_train",
+  "src_gguf": "/results/cache/glimmer_ggufs/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf",
+  "dst_gguf": "/results/post_rco_glimmer_train_v1/Muse-Glimmer-1.5-30B-GSQ-RCO-OPKL-IQ2_XS.gguf",
+  "steps": 120,
+  "polish_steps": 20,
+  "init_val_kl": {
+    "overall": 0.159015,
+    "fineweb": 0.195179,
+    "code": 0.101893,
+    "math_science": 0.143809
+  },
+  "final_val_kl": {
+    "overall": 0.114425,
+    "fineweb": 0.14822,
+    "code": 0.065486,
+    "math_science": 0.095773
+  },
+  "kl_reduction_pct": 28.04,
+  "patch_stats": {
+    "src_bytes": 10989277440,
+    "dst_bytes": 10989277440,
+    "tensors_patched": 730,
+    "patched_total_bytes": 8286490368,
+    "changed_bytes": 126676725,
+    "changed_bytes_pct": 1.5287
+  },
+  "smoke": {
+    "ok": true,
+    "content": "391",
+    "reasoning": "What is 17 * 23? Answer with just the number.\n\nWe need answer just number. 17*23 = 391. 17*20=340, +51=391.\n\nJust number",
+    "tokens": 56
+  },
+  "history": [
+    {
+      "step": 0,
+      "val_kl": {
+        "overall": 0.159015,
+        "fineweb": 0.195179,
+        "code": 0.101893,
+        "math_science": 0.143809
+      }
+    },
+    {
+      "step": 30,
+      "train_loss": 0.115279,
+      "val_kl": {
+        "overall": 0.129017,
+        "fineweb": 0.16172,
+        "code": 0.081828,
+        "math_science": 0.110801
+      }
+    },
+    {
+      "step": 60,
+      "train_loss": 0.130784,
+      "val_kl": {
+        "overall": 0.120329,
+        "fineweb": 0.153296,
+        "code": 0.072674,
+        "math_science": 0.102051
+      }
+    },
+    {
+      "step": 90,
+      "train_loss": 0.066248,
+      "val_kl": {
+        "overall": 0.116983,
+        "fineweb": 0.150054,
+        "code": 0.069036,
+        "math_science": 0.098789
+      }
+    },
+    {
+      "step": 120,
+      "train_loss": 0.103543,
+      "val_kl": {
+        "overall": 0.114885,
+        "fineweb": 0.14839,
+        "code": 0.066119,
+        "math_science": 0.096641
+      }
+    },
+    {
+      "step": 140,
+      "train_loss": 0.06521,
+      "val_kl": {
+        "overall": 0.114425,
+        "fineweb": 0.14822,
+        "code": 0.065486,
+        "math_science": 0.095773
+      }
+    }
+  ],
+  "train_s": 697.31,
+  "wall_s": 723.56
+}

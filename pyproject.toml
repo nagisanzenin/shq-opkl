@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shq-opkl"
-version = "0.4.0"
-description = "2-Bit Native GGUF-OPKL, 3.125-bit Single-LUT On-Policy KL Quantization & Empirical-Bayes MoE Imatrix Fusion"
+version = "0.5.0"
+description = "Post-RCO & Native 2-Bit GGUF-OPKL (8B & 30B), 3.125-bit Single-LUT On-Policy KL Quantization & Empirical-Bayes MoE Imatrix Fusion"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -26,6 +26,7 @@ gguf = ["gguf>=0.14.0"]
 shq-opkl = "shq_opkl.cli:main"
 eb-fuse-imatrix = "shq_opkl.eb_fuse_imatrix:main"
 gguf-opkl = "shq_opkl.run_gguf_opkl:main"
+post-rco-opkl = "shq_opkl.run_post_rco:main"
 
 [tool.setuptools.packages.find]
 include = ["shq_opkl*"]

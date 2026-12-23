@@ -1,7 +1,7 @@
 {
-  "title": "SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning — And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ",
+  "title": "SHq-OPKL & Post-RCO GGUF-OPKL: Bit-Exact Differentiable 2-Bit & 3-Bit Post-Training Quantization for Stock llama.cpp",
   "upload_type": "software",
-  "description": "2-bit native stock llama.cpp GGUF-OPKL (SalientRMSMomentum + 0.92-hysteresis 8D lattice projection + 50/50 on-policy forward KL inside bit-exact unmodified .gguf files: +13.87pp GSM8K / +11.80pp MATH-500 / 5.6x fewer loops / 100.0% Strict JSON on 2.32 GiB IQ2_XXS, and +2.60pp MATH-500 over ISTA-DASLab GSQ 2026 SOTA on 3.06 GiB Q2_K in 3.4 min on 1x H100), plus 3.125-bit Single-LUT Triton W3A16 GPU kernel (3.13x Qwen3-8B decode speedup, 4.93x VRAM reduction), 4-for-4 Dense llama-imatrix scaling up to 30B (Muse-Glimmer-1.5-30B-Nagi-GGUF), Empirical-Bayes MoE imatrix fusion, 46 Lean 4 theorems (0 sorry), 26/26 pytest, and raw JSON receipts.",
+  "description": "v0.5.0 adds 30B-scale Post-RCO End-to-End Differentiable GGUF-OPKL on Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS (10.23 GiB, 0-byte diff, 11 GGML formats, 8.3 min on 1x H200: -28.04% 3-domain held-out KL, +1.80 pp MATH-500, +3.66 pp executable HumanEval at 2x faster runtime, +1.32 pp 3-bench avg, plus forensic 3-way comparison with Unsloth UD-IQ2_XS) alongside Qwen3-8B 2-bit GGUF-OPKL (+13.87 pp GSM8K / +11.80 pp MATH-500 / 5.6x fewer loops on IQ2_XXS; +2.60 pp MATH-500 over ISTA-DASLab GSQ Q2_K), 3.125-bit Single-LUT Triton W3A16 GPU kernel (3.13x Qwen3-8B speedup), 61 Lean 4 theorems (0 sorry), 28/28 pytest, and raw JSON receipts.",
   "creators": [
     {
       "name": "Duong Quan",
@@ -10,8 +10,10 @@
   ],
   "keywords": [
     "LLM Quantization",
+    "2-bit Quantization",
     "3-bit PTQ",
     "On-Policy Knowledge Distillation",
+    "Post-RCO",
     "Logit-Margin Erosion",
     "Triton W3A16 Kernel",
     "Lean 4",

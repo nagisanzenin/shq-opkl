@@ -3,11 +3,11 @@
 **3.125-bit Single-LUT On-Policy KL Post-Training Quantization with a real fused Triton `W3A16` GPU kernel (`3.13×` `Qwen3-8B` decode speedup, `4.93×` linear VRAM reduction) — beating 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning, with `100.0%` Strict JSON compliance and a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
 
 [![DOI](https://zenodo.org/badge/github/1507573326.svg)](https://doi.org/10.5281/zenodo.25540637)
-[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-7%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
+[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-8%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
 [![Blog Post](https://img.shields.io/badge/Blog-Post--Mortem-E06D53.svg)](https://nagisanzenin.github.io/shq-opkl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-46%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/)
-[![Release v0.4.0](https://img.shields.io/badge/Release-v0.4.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.4.0)
+[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-61%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/)
+[![Release v0.5.0](https://img.shields.io/badge/Release-v0.5.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.5.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 
 <p align="center">
@@ -16,7 +16,26 @@
 
 ---
 
-## NEW in `v0.4.0` — Native Stock `llama.cpp` 2-Bit GGUF-OPKL (`IQ2_XXS` & `Q2_K`)
+## NEW in `v0.5.0` — 30B-Scale Post-RCO Differentiable GGUF-OPKL (`Muse-Glimmer-1.5-30B`, 11 Mixed GGML Formats, `0`-Byte Diff)
+
+Stacking **8.3 minutes (`499.5s`)** of end-to-end differentiable **Post-RCO GGUF-OPKL** (universal GPU-vectorized 11-format super-scale engine + all `313` FP32 RMSNorms + `Q3_K` LM-head `SalientRMSMomentum`, verified with **15 new Lean 4 theorems** / **61 total, `0 sorry`** in [`formal/PostRCO_HybridSSM_Proofs.lean`](formal/PostRCO_HybridSSM_Proofs.lean)) directly on top of [`ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf`](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF) (**0 extra bytes, 0 format changes, 0 `llama.cpp` C++ edits, `1.53%` bytes modified** — full report in [`docs/POST_RCO_GLIMMER_30B.md`](docs/POST_RCO_GLIMMER_30B.md), checkpoint live at [`nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-PostRCO-GGUF`](https://huggingface.co/nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-PostRCO-GGUF)):
+
+<p align="center">
+  <img src="docs/v0.5.0_post_rco_glimmer_30b.png" alt="Post-RCO GGUF-OPKL on Muse-Glimmer-1.5-30B vs ISTA-DASLab GSQ-RCO and Unsloth UD-IQ2_XS" width="100%"/>
+</p>
+
+| `Muse-Glimmer-1.5-30B` Stock `llama-server` (`1,064` Greedy Prompts Each) | Exact Size | Embedding / Layer Mix | Held-Out KL (3-Dom) ↓ | `MATH-500` (`500`) ↑ | `HumanEval` (`164` exec) ↑ | `MMLU-Pro STEM` (`200`) ↑ | **3-Bench Avg ↑** | `Strict JSON` (`200`) ↑ | Loop % ↓ |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| `ISTA-DASLab GSQ-RCO IQ2_XS` *(iso-size baseline)* | `10.2346 GiB` | `BF16` embd (`2.69 GiB`) + `47 IQ1 / 21 Q2_0 / 176 IQ2` | `0.159015` | `73.80%` (`369`) | `92.07%` (`151`, `283.4s`) | `80.00%` (`160`) | `81.96%` | `100.00%` | `0.000%` |
+| **[`GSQ-RCO + Post-RCO OPKL` (Ours, 8.3m H200)](https://huggingface.co/nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-PostRCO-GGUF)** | **`10.2346 GiB` (`0 B`)** | **Identical (`1.53%` bytes patched)** | **`0.114425` (`-28.04%`)** | **`75.60%` (`+1.80 pp`)** | **`95.73%` (`+3.66 pp`, `141.4s`)** | `78.50%` (`157`) | **`83.28%` (`+1.32 pp`)** | `99.50%` (`199`) | **`0.000%`** |
+| `Unsloth UD-IQ2_XS` *(reference, `+0.483 GiB`)* | `10.7179 GiB` | `Q3_K` embd (`~0.55 GiB`) + `144 Q4_K / 12 Q5_K / 177 IQ3 / 0 IQ1` | — | **`78.20%`** (`391`) | **`96.95%`** (`159`, `133.5s`) | **`84.50%`** (`169`) | **`86.55%`** | **`100.00%`** | `0.000%` |
+
+- **3-Domain Held-Out KL Breakdown:** Overall `-28.04%` (`0.1590 → 0.1144`), FineWeb-Edu OOD `-24.06%` (`0.1952 → 0.1482`), Code `-35.73%` (`0.1019 → 0.0655`), Math+Science `-33.40%` (`0.1438 → 0.0958`).
+- **Forensic Cross-Comparison Insight:** Direct GGUF header inspection reveals why `Unsloth UD-IQ2_XS` (`10.72 GiB`) beats `GSQ-RCO IQ2_XS` (`10.23 GiB`) by `+4.59 pp`: `GSQ-RCO` leaves `token_embd.weight` in raw 16-bit `BF16` (`2.69 GiB` — 26% of the file), forcing 47 transformer matrices into 1-bit `IQ1_S`/`IQ1_M`, whereas `Unsloth` quantizes `token_embd.weight` to `Q3_K` (`~0.55 GiB`) and allocates `+2.62 GiB` extra budget into `Q4_K`/`Q5_K`/`IQ3` transformer layers (zero 1-bit tensors). Post-RCO OPKL is orthogonal to bit allocation and lifts `GSQ-RCO` by `+1.32 pp` avg (`+3.66 pp` HumanEval at `2×` faster runtime) at zero extra bytes.
+
+---
+
+## `v0.4.0` — Native Stock `llama.cpp` 2-Bit GGUF-OPKL (`Qwen3-8B`: `IQ2_XXS` & `Q2_K`)
 
 Bit-exact differentiable PyTorch codecs + **`SalientRMSMomentum`** + closed-form `0.92`-hysteresis GPU 8D lattice projection + in-place binary GGUF patching (**zero format changes, zero extra bytes, zero C++ changes in `llama.cpp`** — full report in [`docs/GGUF_OPKL_2BIT_SOTA.md`](docs/GGUF_OPKL_2BIT_SOTA.md), checkpoints on [`nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF)):
 

@@ -1,0 +1,25 @@
+{
+  "label": "gsq_rco",
+  "gguf": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf",
+  "bytes": 10989277440,
+  "gib": 10.2346,
+  "math500_pct": null,
+  "math500_ok": null,
+  "humaneval_pct": 92.07,
+  "humaneval_ok": 151,
+  "mmlu_pro_stem_pct": 80.0,
+  "mmlu_pro_stem_ok": 160,
+  "avg_3bench_pct": null,
+  "strict_json_pct": 100.0,
+  "fenced_json_pct": 100.0,
+  "gsm8k_pct": null,
+  "gsm8k_ok": null,
+  "loop_rate_pct": 0.0,
+  "mean_tokens": 271.27,
+  "timings_s": {
+    "humaneval": 283.41,
+    "mmlu_pro_stem": 214.75,
+    "json200": 101.88
+  },
+  "wall_s": 655.68
+}

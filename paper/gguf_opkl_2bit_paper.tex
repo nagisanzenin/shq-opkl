@@ -19,12 +19,12 @@
   urlcolor=blue!55!black
 }
 
-\title{\textbf{Bit-Exact Differentiable 2-Bit \texttt{llama.cpp} GGUF Codecs:\\Curing Discrete STE Cliffs via \texttt{SalientRMSMomentum} and On-Policy KL}}
+\title{\textbf{Bit-Exact Differentiable 2-Bit \texttt{llama.cpp} GGUF Codecs:\\Curing Discrete STE Cliffs via \texttt{SalientRMSMomentum} and Scaling Post-RCO OPKL to 30B}}
 \author{Duong Quan (\texttt{nagisanzenin})\\
 Independent Researcher\\
 \href{https://github.com/nagisanzenin/shq-opkl}{\texttt{github.com/nagisanzenin/shq-opkl}} \quad $\cdot$ \quad
 DOI: \href{https://doi.org/10.5281/zenodo.25540637}{\texttt{10.5281/zenodo.25540637}}}
-\date{December 2026 (Technical Report v0.4.0)}
+\date{December 2026 (Technical Report v0.5.0)}
 
 \begin{document}
 \maketitle
@@ -35,7 +35,8 @@ Two-bit quantization inside unmodified \texttt{llama.cpp} GGUF binaries has trad
 Evaluating \texttt{Qwen/Qwen3-8B} across all $2{,}019$ greedy prompts ($1{,}319$ GSM8K, $500$ MATH-500, $200$ Strict JSON-Schema, plus 16-gram$\times 5$ loop and held-out KL audits), we establish three empirical findings:
 (1)~\textbf{Standalone \texttt{IQ2\_XXS} Rescue ($2.319\text{ GiB}$, $5.0\text{ min}$):} Flipping only $1.79\%$ of quantized bytes ($323{,}371$ 8D lattice tuples) raises GSM8K from $66.57\%$ to \textbf{80.44\%} ($+13.87\text{pp}$), MATH-500 from $26.00\%$ to \textbf{37.80\%} ($+11.80\text{pp}$), Strict JSON from $94.5\%$ to \textbf{100.0\%}, cuts infinite loops $5.6\times$ ($10.20\% \to 1.83\%$), and cuts held-out KL by $-42.5\%$.
 (2)~\textbf{Orthogonal Refinement on NeurIPS 2026 SOTA (\texttt{Q2\_K}, $3.056\text{ GiB}$, $+3.4\text{ min}$):} Stacking our pass on top of \texttt{ISTA-DASLab} GSQ \texttt{Q2\_K} (\texttt{arXiv:2604.18556}, $1.77\%$ bytes changed) improves MATH-500 by \textbf{+2.60pp} ($49.80\% \to 52.40\%$, $+13$ competition problems), Avg Math by $+1.22\text{pp}$ ($70.58\% \to 71.80\%$), lowers loops ($1.09\% \to 0.89\%$), and lowers held-out KL ($-4.53\%$) at identical file size---whereas an honest negative ablation from stock \texttt{Q2\_K} without GSQ cuts KL ($-9.6\%$) and loops ($2.53\% \to 1.83\%$) but trades $-1.08\text{pp}$ Avg Math, confirming that global grid search and global on-policy KL are complementary.
-(3)~\textbf{Two Mechanistic Failure Modes:} Both \texttt{Lion} and \texttt{AdamW} trigger synchronized discrete Straight-Through Estimator (STE) rounding cliffs across all 36 layers, which we cure via \texttt{SalientRMSMomentum} and $0.92$ squared-error lattice hysteresis; and exact offline QuaRot/SpinQuant $R_1{+}R_2$ rotation ($0.00155$ BF16 KL) degrades weight-only 2-bit GGUFs by $3.32\times\text{--}3.65\times$ on \texttt{Qwen3} by destroying the FP32 RMSNorm outlier shield.
+(3)~\textbf{30B-Scale Post-RCO Generalization across 11 Mixed GGML Formats (\texttt{Muse-Glimmer-1.5-30B}, $10.23\text{ GiB}$, $8.3\text{ min}$ on $1\times$ H200):} Exploiting exact positive homogeneity and bi-homogeneity across all 11 formats (\texttt{Q8\_0}, \texttt{Q2\_0}, \texttt{Q2\_K}, \texttt{Q3\_K}, \texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \texttt{IQ2\_XS}, \texttt{IQ2\_S}, \texttt{IQ3\_XXS}, \texttt{IQ3\_S}---formally verified with $15$ new Lean~4 theorems, $61$ total, $0$~\texttt{sorry}), stacking $8.3\text{ min}$ of Post-RCO OPKL onto \texttt{ISTA-DASLab} \texttt{GSQ-RCO IQ2\_XS} ($1.53\%$ bytes changed, $0\text{ B}$ diff) cuts 3-domain held-out KL by \textbf{-28.04\%} ($0.1590 \to 0.1144$; Code $-35.7\%$, Math+Science $-33.4\%$, FineWeb $-24.1\%$), raises stock \texttt{llama-server} \texttt{MATH-500} by \textbf{+1.80pp} ($73.80\% \to 75.60\%$), executable \texttt{HumanEval} by \textbf{+3.66pp} ($92.07\% \to 95.73\%$ at $2.0\times$ faster generation), and 3-bench macro avg by \textbf{+1.32pp} ($81.96\% \to 83.28\%$). Cross-comparing with \texttt{Unsloth UD-IQ2\_XS} ($10.72\text{ GiB}$, $86.55\%$ avg) additionally uncovers a $2.62\text{ GiB}$ embedding-budget asymmetry (\texttt{BF16} vs.\ \texttt{Q3\_K} \texttt{token\_embd.weight}) hidden behind identical \texttt{IQ2\_XS} filenames.
+(4)~\textbf{Two Mechanistic Failure Modes:} Both \texttt{Lion} and \texttt{AdamW} trigger synchronized discrete Straight-Through Estimator (STE) rounding cliffs across all 36 layers, which we cure via \texttt{SalientRMSMomentum} and $0.92$ squared-error lattice hysteresis; and exact offline QuaRot/SpinQuant $R_1{+}R_2$ rotation ($0.00155$ BF16 KL) degrades weight-only 2-bit GGUFs by $3.32\times\text{--}3.65\times$ on \texttt{Qwen3} by destroying the FP32 RMSNorm outlier shield.
 \end{abstract}
 
 \section{Introduction}
@@ -167,13 +168,49 @@ Every model is evaluated deterministically ($T{=}0$, \texttt{enable\_thinking=Fa
   \item \textbf{Honest Headroom vs.\ 3-Bit and 4-Bit:} On competition-level MATH-500, 3-bit \texttt{IQ3\_XXS} ($57.8\%\text{--}59.8\%$) retains a $5.4\text{--}7.4\text{pp}$ lead over 2-bit \texttt{Q2\_K} ($52.4\%$), and 4-bit \texttt{Q4\_K\_M} ($4.70\text{ GiB}$) remains $5.8\times$ lower in KL ($0.0184$).
 \end{enumerate}
 
-\section{Limitations \& Next Scaling Step}
-This report validates native 2-bit differentiable GGUF optimization on a single 8B dense model (\texttt{Qwen3-8B}) where \texttt{ISTA-DASLab GSQ} baselines enable controlled apples-to-apples comparison. Two scaling boundaries warrant explicit investigation next:
-(1)~\textbf{30B-Class Dense Deployment:} At 8B scale, 4-bit \texttt{Q4\_K\_M} ($4.7\text{ GiB}$) already fits most consumer GPUs; the largest practical impact of usable 2-bit GGUFs lies at $27\text{B--}31\text{B}$ dense models (e.g., \texttt{Muse-Glimmer-1.5-30B}, \texttt{Qwen3.8-27B}), where \texttt{IQ2\_XXS} ($\approx 7\text{--}10\text{ GiB}$) unlocks 12--16\,GB GPUs and requires layer-wise CPU-offloaded FP32 master states for single-GPU training.
+\section{Scaling to 30B: Universal 11-Format Post-RCO GGUF-OPKL}
+To test whether end-to-end differentiable GGUF-OPKL scales to modern 30B-class mixed-precision checkpoints, we target \texttt{ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2\_XS.gguf} ($10.2346\text{ GiB}$, 52 layers, 731 tensors spanning 11 distinct GGML formats including \texttt{Q2\_0}, \texttt{IQ1\_S}, and 4-nibble packed \texttt{IQ1\_M}).
+
+\paragraph{Universal Homogeneity \& Lean~4 Formalization.}
+In \texttt{formal/PostRCO\_HybridSSM\_Proofs.lean} ($15$ new theorems, $61$ total in repo, $0$~\texttt{sorry}, $0$ custom axioms on Lean~4.37.1), we prove that every homogeneous GGML super-block obeys exact scale equivariance $W(d) = (d/d_0) W(d_0)$ (and bi-homogeneity $W(d,d_{\min}) = (d/d_0)W_+ - (d_{\min}/d_{\min,0})W_-$ for \texttt{Q2\_K}), enabling a single chunked GPU-vectorized PyTorch dequantizer (\texttt{shq\_opkl/post\_rco\_codecs.py}, $0.0$ FP32 diff vs.\ \texttt{gguf.quants} on all 11 formats, $10.1\text{ s}$ full 30B load on H200) to train all $313$ FP32 \texttt{RMSNorm}s, all $417$ FP16 super-scales, and the \texttt{Q3\_K} LM-head 6-bit sub-scales (\texttt{SalientRMSMomentum}) in $70.2\text{ GB}$ peak VRAM. Our pure-PyTorch port of \texttt{muse-glimmer.cpp} (\texttt{LLAMA\_ROPE\_TYPE\_NORM}, unweighted \texttt{embd\_norm}, SWA-2048 + 4th-layer global NoPE, sigmoid attention gate, \texttt{post\_norm\_eps}=$10^{-8}$, logit scale, softcap $=20$) passed Step-0 parity against stock \texttt{llama-server} with $3/3$ exact top-1 matches and $\max|\Delta\log p| = 0.0052$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../docs/v0.5.0_post_rco_glimmer_30b.png}
+  \caption{\textbf{30B-Scale Post-RCO GGUF-OPKL on \texttt{Muse-Glimmer-1.5-30B} ($1{,}064$ Greedy Stock \texttt{llama-server} Prompts per Arm).} \emph{Left:} At exact $10.23\text{ GiB}$ ($0\text{ B}$ diff, $8.3\text{ min}$ on $1\times$ H200), Post-RCO OPKL lifts \texttt{ISTA-DASLab GSQ-RCO IQ2\_XS} by $+1.80\text{pp}$ MATH-500, $+3.66\text{pp}$ HumanEval ($2.0\times$ faster), and $+1.32\text{pp}$ 3-bench avg. \texttt{Unsloth UD-IQ2\_XS} ($+0.48\text{ GiB}$) reaches $86.55\%$ by quantizing \texttt{token\_embd.weight} to \texttt{Q3\_K} rather than raw \texttt{BF16}. \emph{Right:} Held-out 3-domain forward KL drops monotonically by $-28.04\%$ overall ($-35.7\%$ Code, $-33.4\%$ Math+Science, $-24.1\%$ FineWeb) while modifying only $1.53\%$ of tensor bytes.}
+  \label{fig:glimmer30b}
+\end{figure*}
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{\textbf{\texttt{Muse-Glimmer-1.5-30B} 3-Way Head-to-Head on Unmodified Stock \texttt{llama-server} ($1{,}064$ Greedy Prompts Each, \texttt{reasoning\_effort=low}).} Post-RCO OPKL runs $120{+}20$ steps ($499.5\text{ s}$ on $1\times$ H200) over $221$ uncontaminated FineWeb + BF16 self-rollout sequences and patches $730$ tensors in-place ($0\text{ B}$ size diff, $1.53\%$ bytes modified).}
+  \label{tab:glimmer30b}
+  \begin{tabular}{lrllllrrrr}
+    \toprule
+    Checkpoint (\texttt{Muse-Glimmer-1.5-30B}) & Size (GiB) & Embd / Layer Mix & KL$\downarrow$ & MATH-500$\uparrow$ & HumanEval$\uparrow$ & MMLU-Pro$\uparrow$ & \textbf{3-Avg}$\uparrow$ & JSON$\uparrow$ & Loop$\downarrow$ \\
+    \midrule
+    \texttt{ISTA-DASLab GSQ-RCO IQ2\_XS} & 10.2346 & \texttt{BF16} (2.69\,G); 47 \texttt{IQ1}+197 \texttt{Q2/IQ2} & 0.1590 & 73.80\% & 92.07\% & 80.00\% & 81.96\% & \textbf{100.0\%} & 0.0\% \\
+    \textbf{\texttt{GSQ-RCO + Post-RCO OPKL} (Ours)} & \textbf{10.2346} & \textbf{Identical ($1.53\%$ bytes patched)} & \textbf{0.1144} & \textbf{75.60\%} & \textbf{95.73\%} & 78.50\% & \textbf{83.28\%} & 99.5\% & \textbf{0.0\%} \\
+    \midrule
+    \texttt{Unsloth UD-IQ2\_XS} \emph{(+0.483\,GiB)} & 10.7179 & \texttt{Q3\_K} (0.55\,G); 156 \texttt{Q4/Q5}+177 \texttt{IQ3} & --- & \textbf{78.20\%} & \textbf{96.95\%} & \textbf{84.50\%} & \textbf{86.55\%} & \textbf{100.0\%} & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Results \& Embedding-Budget Forensic Finding.}
+Table~\ref{tab:glimmer30b} and Figure~\ref{fig:glimmer30b} establish two complementary results at 30B scale:
+(1)~At exact byte-identical $10.2346\text{ GiB}$, $8.3\text{ min}$ of Post-RCO OPKL cuts 3-domain held-out KL by \textbf{-28.04\%} ($0.1590 \to 0.1144$), boosts \texttt{MATH-500} by \textbf{+1.80pp} ($73.80\% \to 75.60\%$, matching our larger $10.38\text{ GiB}$ 3-bit \texttt{IQ3\_XXS} quant), boosts executable \texttt{HumanEval} by \textbf{+3.66pp} ($92.07\% \to 95.73\%$) while cutting HumanEval wall-time in half ($283.4\text{ s} \to 141.4\text{ s}$), and lifts 3-bench macro avg by \textbf{+1.32pp} ($81.96\% \to 83.28\%$; weighted $864$ problems: $78.70\% \to 80.09\%$, $+12$ solved).
+(2)~Cross-evaluating \texttt{Unsloth UD-IQ2\_XS} ($10.7179\text{ GiB}$, $86.55\%$ avg) reveals via GGUF header inspection that \texttt{GSQ-RCO} spends $2.69\text{ GiB}$ ($26\%$ of the file) on uncompressed \texttt{BF16} \texttt{token\_embd.weight} and squeezes $47$ transformer tensors into 1-bit \texttt{IQ1\_S}/\texttt{IQ1\_M}, whereas \texttt{Unsloth} quantizes \texttt{token\_embd.weight} to \texttt{Q3\_K} ($\approx 0.55\text{ GiB}$), freeing $+2.62\text{ GiB}$ for $144$ \texttt{Q4\_K}, $12$ \texttt{Q5\_K}, and $177$ \texttt{IQ3} layers (zero 1-bit tensors). Combining \texttt{Q3\_K}-embedding dynamic allocation with Post-RCO OPKL is an immediate high-leverage direction.
+
+\section{Limitations \& Next Directions}
+Two high-leverage boundaries follow directly from our 8B and 30B results:
+(1)~\textbf{Post-RCO on \texttt{Q3\_K}-Embedding Dynamic Quants:} Adding \texttt{Q4\_K}/\texttt{Q5\_K} bi-homogeneous $(d, d_{\min})$ codecs to \texttt{post\_rco\_codecs.py} allows stacking the same $8\text{-min}$ Post-RCO OPKL directly onto \texttt{Unsloth UD-IQ2\_XS} ($10.72\text{ GiB}$) and hybrid-SSM architectures (e.g., \texttt{Qwen3.8-27B}).
 (2)~\textbf{High-Count Sparse MoEs:} With 128--256 routed experts ($3\text{--}5\%$ active per token), short calibration runs risk expert gradient starvation and require routing-balanced coverage.
 
 \section*{Reproducibility \& Open Artifacts}
-All code (\texttt{shq\_opkl/gguf\_codecs.py}, \texttt{gguf\_rotate.py}, \texttt{run\_gguf\_opkl.py}), $26$ pytest unit tests (including $7$ codec/lattice/gradient/patch tests), and raw JSON receipts are released under Apache-2.0 at \url{https://github.com/nagisanzenin/shq-opkl} (release \texttt{v0.4.0}, Zenodo DOI \texttt{10.5281/zenodo.25540637}). Both verified stock GGUFs are hosted at \url{https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF}.
+All code (\texttt{shq\_opkl/gguf\_codecs.py}, \texttt{post\_rco\_codecs.py}, \texttt{run\_gguf\_opkl.py}, \texttt{run\_post\_rco.py}), $28$ pytest unit tests, $61$ Lean~4 theorems ($0$~\texttt{sorry}), and raw JSON receipts are released under MIT/Apache-2.0 at \url{https://github.com/nagisanzenin/shq-opkl} (release \texttt{v0.5.0}, Zenodo DOI \texttt{10.5281/zenodo.25540637}). Verified stock GGUFs are hosted at \url{https://huggingface.co/nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-PostRCO-GGUF} and \url{https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF}.
 
 \begin{thebibliography}{6}
 \bibitem{dadgarnia2026gsq}
