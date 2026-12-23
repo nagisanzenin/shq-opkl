@@ -32,7 +32,7 @@ When optimizing discrete integer codes (`q` in `Q2_K`/`Q3_K`), 8D lattice vector
 - **Fix (`SalientRMSMomentum` + `0.92` Hysteresis):** Keep `AdamW` exclusively for continuous parameters (scale-invariant relative super-scale multipliers `d_mult`, `dmin_mult`, plus FP32 `RMSNorm`), while updating all discrete parameters (`q`, `w_lat`, `sc`, `m`, `ls`) in FP32 master precision with BF16 post-accumulate grad hooks (`~63–72 GB` peak VRAM on 80 GB H100) using **per-tensor RMS-normalized momentum** `m / rms(m)` clamped to `±4σ`. Combined with a `0.92` squared-error hysteresis threshold inside the closed-form GPU `IQ2_XXS` lattice projector (`reassign_iq2_xxs_codes`), only the top `~1.8%` most KL-salient bytes flip (`323,371` 8D tuples on `IQ2_XXS`, zero cliffs, monotonic KL descent).
 
 ### Finding 2 — The `W2A16` vs `W4A4` Rotation Paradox on `Qwen3`
-We implemented and verified exact offline zero-overhead QuaRot/SpinQuant `R1 + R2` orthogonal rotation (`spingguf_rotate.py`: `max_abs_diff = 1.63e-7` in FP64; `heldout_kl_vs_orig = 0.001547` in BF16 on full 36-layer `Qwen3-8B`). Yet quantizing the rotated BF16 model to stock 2-bit GGUFs **hurt held-out KL by `3.3×–3.65×`**:
+We implemented and verified exact offline zero-overhead QuaRot/SpinQuant `R1 + R2` orthogonal rotation ([`shq_opkl/gguf_rotate.py`](../shq_opkl/gguf_rotate.py): `max_abs_diff = 1.63e-7` in FP64; `heldout_kl_vs_orig = 0.001547` in BF16 on full 36-layer `Qwen3-8B`). Yet quantizing the rotated BF16 model to stock 2-bit GGUFs **hurt held-out KL by `3.3×–3.65×`**:
 - `IQ2_XXS`: unrotated `0.51959` vs `R1+R2` rotated **`1.72445` (`3.32×` worse)**
 - `Q2_K`: unrotated `0.18100` vs `R1+R2` rotated **`0.66071` (`3.65×` worse)**
 
@@ -50,8 +50,16 @@ We implemented and verified exact offline zero-overhead QuaRot/SpinQuant `R1 + R
 - **Hugging Face Checkpoints (Apache-2.0):** [`nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF)
   - `Qwen3-8B-GSQ-OPKL-Q2_K.gguf` (`3.056 GiB`, `3.199 bpw`)
   - `Qwen3-8B-Nagi-OPKL-IQ2_XXS.gguf` (`2.319 GiB`, `2.426 bpw`)
-- **Code & Unit Tests (`7/7 pytest`):**
-  - `spingguf_codecs.py`: Bit-exact `Q2_K`/`Q3_K`/`IQ2_XXS`/`IQ3_XXS` differentiable codecs, closed-form GPU lattice projector, and in-place binary GGUF patcher.
-  - `spingguf_rotate.py`: Exact `R1+R2` offline orthogonal rotation (preserved for W4A4 / ablation reproducibility).
-  - `run_spingguf.py`: End-to-end 50/50 on-policy forward KL trainer (`SalientRMSMomentum`), sharded GGUF→HF exact evaluator, and stock `llama-server` smoke/full verifier.
-  - `tests/test_spingguf.py`: 7 unit tests verifying `0.0` float32 diff, `0`-byte roundtrip, exact brute-force lattice optimality, non-reentrant checkpointing gradients, discrete code flipping, and exact sharded GGUF→HF logits.
+
+```bash
+# Run directly in unmodified stock llama.cpp (zero C++ patches):
+llama-cli -hf nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF:Qwen3-8B-GSQ-OPKL-Q2_K.gguf
+llama-cli -hf nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF:Qwen3-8B-Nagi-OPKL-IQ2_XXS.gguf
+```
+
+- **Code, Raw Receipts & Unit Tests (`26/26 pytest`, `7/7` GGUF-OPKL):**
+  - [`shq_opkl/gguf_codecs.py`](../shq_opkl/gguf_codecs.py): Bit-exact `Q2_K`/`Q3_K`/`IQ2_XXS`/`IQ3_XXS` differentiable codecs, closed-form GPU lattice projector, and in-place binary GGUF patcher.
+  - [`shq_opkl/gguf_rotate.py`](../shq_opkl/gguf_rotate.py): Exact `R1+R2` offline orthogonal rotation (preserved for W4A4 / ablation reproducibility).
+  - [`shq_opkl/run_gguf_opkl.py`](../shq_opkl/run_gguf_opkl.py): End-to-end 50/50 on-policy forward KL trainer (`SalientRMSMomentum`), sharded GGUF→HF exact evaluator, and stock `llama-server` smoke/full verifier.
+  - [`tests/test_gguf_opkl.py`](../tests/test_gguf_opkl.py): 7 unit tests verifying `0.0` float32 diff, `0`-byte roundtrip, exact brute-force lattice optimality, non-reentrant checkpointing gradients, discrete code flipping, and exact sharded GGUF→HF logits.
+  - [`results/gguf_opkl_qwen3_8b/`](../results/gguf_opkl_qwen3_8b/): Raw JSON receipts for all 6 arms, `R1+R2` negative ablation, and stock `llama-server` verification.
