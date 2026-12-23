@@ -1,0 +1,205 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\setlist{nosep,leftmargin=1.4em}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+
+\title{\textbf{Bit-Exact Differentiable 2-Bit \texttt{llama.cpp} GGUF Codecs:\\Curing Discrete STE Cliffs via \texttt{SalientRMSMomentum} and On-Policy KL}}
+\author{Duong Quan (\texttt{nagisanzenin})\\
+Independent Researcher\\
+\href{https://github.com/nagisanzenin/shq-opkl}{\texttt{github.com/nagisanzenin/shq-opkl}} \quad $\cdot$ \quad
+DOI: \href{https://doi.org/10.5281/zenodo.25540637}{\texttt{10.5281/zenodo.25540637}}}
+\date{December 2026 (Technical Report v0.4.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two-bit quantization inside unmodified \texttt{llama.cpp} GGUF binaries has traditionally been treated as a static one-shot rounding step: ultra-low-bit formats such as \texttt{IQ2\_XXS} ($2.43\text{ bpw}$) routinely suffer severe reasoning collapse and $>10\%$ infinite repetition loops, while stronger post-training methods either introduce custom runtime kernels incompatible with mainstream inference engines or rely exclusively on layer-wise off-policy reconstruction error. We implement bit-exact differentiable PyTorch codecs for native \texttt{llama.cpp} \texttt{Q2\_K}, \texttt{Q3\_K}, \texttt{IQ2\_XXS}, and \texttt{IQ3\_XXS} blocks ($0.0$ float32 dequantization difference and $0$-byte roundtrip difference against \texttt{gguf.quants}) and refine scales, integer sub-scales, discrete codes/8D lattice indices, and FP32 RMSNorms end-to-end with 50/50 on-policy forward KL in $3.4\text{--}5.0$ minutes on a single H100 GPU, patching updated bytes back in-place into standard \texttt{.gguf} files with zero format changes and zero \texttt{llama.cpp} C++ edits.
+
+Evaluating \texttt{Qwen/Qwen3-8B} across all $2{,}019$ greedy prompts ($1{,}319$ GSM8K, $500$ MATH-500, $200$ Strict JSON-Schema, plus 16-gram$\times 5$ loop and held-out KL audits), we establish three empirical findings:
+(1)~\textbf{Standalone \texttt{IQ2\_XXS} Rescue ($2.319\text{ GiB}$, $5.0\text{ min}$):} Flipping only $1.79\%$ of quantized bytes ($323{,}371$ 8D lattice tuples) raises GSM8K from $66.57\%$ to \textbf{80.44\%} ($+13.87\text{pp}$), MATH-500 from $26.00\%$ to \textbf{37.80\%} ($+11.80\text{pp}$), Strict JSON from $94.5\%$ to \textbf{100.0\%}, cuts infinite loops $5.6\times$ ($10.20\% \to 1.83\%$), and cuts held-out KL by $-42.5\%$.
+(2)~\textbf{Orthogonal Refinement on NeurIPS 2026 SOTA (\texttt{Q2\_K}, $3.056\text{ GiB}$, $+3.4\text{ min}$):} Stacking our pass on top of \texttt{ISTA-DASLab} GSQ \texttt{Q2\_K} (\texttt{arXiv:2604.18556}, $1.77\%$ bytes changed) improves MATH-500 by \textbf{+2.60pp} ($49.80\% \to 52.40\%$, $+13$ competition problems), Avg Math by $+1.22\text{pp}$ ($70.58\% \to 71.80\%$), lowers loops ($1.09\% \to 0.89\%$), and lowers held-out KL ($-4.53\%$) at identical file size---whereas an honest negative ablation from stock \texttt{Q2\_K} without GSQ cuts KL ($-9.6\%$) and loops ($2.53\% \to 1.83\%$) but trades $-1.08\text{pp}$ Avg Math, confirming that global grid search and global on-policy KL are complementary.
+(3)~\textbf{Two Mechanistic Failure Modes:} Both \texttt{Lion} and \texttt{AdamW} trigger synchronized discrete Straight-Through Estimator (STE) rounding cliffs across all 36 layers, which we cure via \texttt{SalientRMSMomentum} and $0.92$ squared-error lattice hysteresis; and exact offline QuaRot/SpinQuant $R_1{+}R_2$ rotation ($0.00155$ BF16 KL) degrades weight-only 2-bit GGUFs by $3.32\times\text{--}3.65\times$ on \texttt{Qwen3} by destroying the FP32 RMSNorm outlier shield.
+\end{abstract}
+
+\section{Introduction}
+Deploying large language models on consumer hardware (4--16\,GB GPUs and unified-memory laptops) depends overwhelmingly on standard \texttt{llama.cpp} GGUF formats (\texttt{Q2\_K}, \texttt{IQ2\_XXS}, \texttt{IQ3\_XXS}, \texttt{Q4\_K\_M}) served unchanged across \texttt{llama.cpp}, Ollama, and LM Studio. While vector- and trellis-quantization methods (QuIP\#, QTIP, AQLM, PV-Tuning) push theoretical 2-bit accuracy frontiers, they require custom runtime kernels that hinder adoption. Conversely, recent in-format scalar GGUF refinement such as \texttt{GSQ}~\cite{dadgarnia2026gsq} (NeurIPS 2026) dramatically elevates \texttt{Q2\_K} via Gumbel-Softmax layer-wise reconstruction, yet leaves two open questions:
+\begin{enumerate}
+  \item Can we backpropagate directly through \emph{native} \texttt{llama.cpp} binary layouts---including 8D vector-lattice \texttt{IQ2\_XXS} blocks where scalar methods do not directly apply---to rescue broken 2-bit stock GGUFs in minutes on one GPU?
+  \item Does short end-to-end \emph{on-policy} forward KL refinement complement layer-wise off-policy grid search (\texttt{GSQ}) inside the exact same byte-identical \texttt{Q2\_K} file?
+\end{enumerate}
+
+We answer both questions affirmatively while documenting two instructive failure modes that broke naive end-to-end 2-bit GGUF fine-tuning: synchronized STE rounding cliffs under coordinate-normalized optimizers (\texttt{Lion} and \texttt{AdamW}) and a $3.3\times\text{--}3.65\times$ degradation from exact offline Hadamard rotation ($R_1{+}R_2$) in weight-only \texttt{W2A16} GGUFs. All code (\texttt{26/26} unit tests), raw JSON benchmark receipts, and stock-verified Apache-2.0 GGUF checkpoints are released publicly.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../docs/v0.4.0_2bit_gguf_sota.png}
+  \caption{\textbf{Native 2-Bit \texttt{llama.cpp} GGUF Results on \texttt{Qwen/Qwen3-8B} ($2{,}019$ Greedy Prompts per Arm).} \emph{Left:} Standalone 5.0-min \texttt{Nagi-OPKL} rescues stock \texttt{IQ2\_XXS} ($2.32\text{ GiB}$, fits 4\,GB VRAM) by $+13.9\text{pp}$ GSM8K, $+11.8\text{pp}$ MATH-500, $100\%$ Strict JSON, and $5.6\times$ fewer loops by flipping $1.79\%$ of quant bytes. \emph{Right:} Stacking 3.4-min \texttt{Nagi-OPKL} onto NeurIPS 2026 \texttt{ISTA-DASLab GSQ Q2\_K} ($3.06\text{ GiB}$, $1.77\%$ bytes changed) adds $+2.6\text{pp}$ MATH-500 while lowering loops ($1.09\% \to 0.89\%$) and held-out KL ($-4.5\%$).}
+  \label{fig:headline}
+\end{figure*}
+
+\section{Bit-Exact Differentiable GGUF Codecs}
+Standard GGUF quantization packs 256-weight super-blocks into fixed binary layouts. In \texttt{shq\_opkl/gguf\_codecs.py}, we implement pure PyTorch unpack, differentiable dequantization, and repack routines for four native \texttt{ggml} types (\texttt{Q2\_K}, \texttt{Q3\_K}, \texttt{IQ2\_XXS}, \texttt{IQ3\_XXS}) and verify bit-exact equivalence against upstream \texttt{gguf.quants} on every linear tensor:
+\begin{itemize}
+  \item \textbf{Dequantization Exactness:} $\max |W_{\text{torch}} - W_{\text{gguf.quants}}| = 0.0$ in FP32 across all four block types.
+  \item \textbf{Zero-Byte Roundtrip:} Unpacking and immediately repacking an unmodified tensor produces $0$ differing bytes relative to the source \texttt{.gguf} binary.
+  \item \textbf{In-Place Binary Patching:} After optimization, modified quantized tensors and FP32 \texttt{RMSNorm} weights are written directly over their exact byte offsets in a copy of the original GGUF file, preserving all metadata, tokenizer tables, unquantized/higher-bit tensors (\texttt{token\_embd}, \texttt{output}, \texttt{Q4\_K}/\texttt{Q5\_K}/\texttt{Q6\_K} heads), and exact file size.
+\end{itemize}
+
+\paragraph{\texttt{Q2\_K} Parameterization ($84$ bytes / $256$ weights).}
+Each super-block stores FP16 super-scales $(d, d_{\min})$, 16 packed 4-bit integer sub-scales $(s_j, m_j)\in\{0,\dots,15\}$, and 256 2-bit integer codes $q_{j,i}\in\{0,1,2,3\}$, reconstructing
+\begin{equation}
+\begin{aligned}
+  \hat{w}_{j,i} &= (d\alpha_d)\,\mathrm{STE}(\lfloor s_j \rceil)\,\mathrm{STE}(\lfloor q_{j,i} \rceil) \\
+                &\quad - (d_{\min}\alpha_{\min})\,\mathrm{STE}(\lfloor m_j \rceil),
+\end{aligned}
+\end{equation}
+where relative super-scale multipliers $(\alpha_d, \alpha_{\min})$ are initialized to $1.0$ so step $0$ is bit-identical to the input GGUF.
+
+\paragraph{\texttt{IQ2\_XXS} 8D Vector-Lattice Parameterization ($66$ bytes / $256$ weights).}
+Each super-block stores one FP16 super-scale $d$, eight 4-bit group sub-scales $l_g\in\{0,\dots,15\}$, and 32 eight-dimensional lattice vectors $u_{g,k} \in \mathcal{C}_{256} \subset \{0,\dots,7\}^8$ with 7-bit packed sign masks $\sigma_{g,k} \in \{-1,+1\}^8$ obeying even-parity constraints (128 valid sign patterns per tuple):
+\begin{equation}
+  \hat{w}_{g,k} = (d \cdot \alpha_d) \cdot \left(0.5 + \mathrm{STE}(\lfloor l_g \rceil)\right) \cdot 0.25 \cdot (\sigma_{g,k} \odot u_{g,k}).
+\end{equation}
+Because naive gradient steps over continuous relaxations of $u_{g,k}$ drift off the 256-entry lattice, we maintain continuous FP32 lattice targets $\tilde{u}_{g,k}$ trained via STE against the current quantized vector $\sigma_{g,k} \odot u_{g,k}$, and periodically invoke a closed-form GPU lattice projector (\texttt{reassign\_iq2\_xxs\_codes}). Exploiting the fact that all $256$ codewords in $\mathcal{C}_{256}$ have non-negative coordinates, exact optimal sign assignment for a candidate codeword $c\in\mathcal{C}_{256}$ depends only on $\operatorname{sign}(\tilde{u})$ plus a single minimal-cost parity flip if the negative count is odd---reducing exact search over $256\times 128 = 32{,}768$ signed codewords to a single batched matmul verified bit-exact against brute-force enumeration in unit tests. Crucially, a candidate tuple replaces the incumbent only when its squared error satisfies a \textbf{0.92 hysteresis gate}:
+\begin{equation}
+  \| \tilde{u}_{g,k} - (\sigma^\star \odot c^\star) \|_2^2 \;<\; 0.92 \cdot \| \tilde{u}_{g,k} - (\sigma_{\text{cur}} \odot c_{\text{cur}}) \|_2^2.
+\end{equation}
+
+\section{Finding 1: Discrete STE Cliffs and \texttt{SalientRMSMomentum}}
+Unfreezing discrete codes and integer sub-scales end-to-end across 36 transformer layers exposed two severe optimizer failure modes under standard adaptive methods:
+
+\begin{enumerate}
+  \item \textbf{\texttt{Lion} Lattice Avalanche:} Because \texttt{Lion} applies uniform-magnitude updates $\Delta\theta = -\eta\,\mathrm{sign}(m_t)$, low-gradient noisy weights march across 8D Voronoi boundaries at the exact same speed as salient weights. On \texttt{IQ2\_XXS}, \texttt{Lion} flipped $318\text{M}$ ($\approx 50\%$) of all 8D lattice tuples by step~32, blowing held-out KL from $1.73 \to 6.28$.
+  \item \textbf{Synchronized \texttt{AdamW} Sub-Scale Cliff:} On \texttt{Q2\_K}, \texttt{AdamW}'s per-coordinate denominator $\sqrt{\hat{v}_t}+\epsilon$ likewise normalizes step magnitudes to $\approx \pm \eta_{\text{sub}}$ across nearly all coordinates. Consequently, millions of 4-bit integer sub-scales $(s_j, m_j)$ cross their half-integer rounding thresholds $k \pm 0.5$ simultaneously across all 36 layers at
+  \begin{equation}
+    t_{\text{cliff}} \;\approx\; \frac{t_{\text{warmup}}}{2} + \frac{0.5}{\eta_{\text{sub}}}.
+  \end{equation}
+  Empirically on \texttt{Q2\_K}, this predicted step $35\text{--}36$ exactly and produced an instantaneous $10\times$ mean-shift loss spike ($0.115 \to 1.733$).
+\end{enumerate}
+
+\paragraph{Cure: Split Optimizer + \texttt{SalientRMSMomentum}.}
+We restrict \texttt{AdamW} exclusively to continuous scale-invariant parameters ($\alpha_d, \alpha_{\min}$, and FP32 \texttt{RMSNorm} gains). All discrete master parameters ($q, \tilde{u}, s, m, l$) are stored in FP32 master precision (eliminating BF16 ULP stalls such as $0.0078$ at $q=2$) with BF16 post-accumulate gradient hooks ($63.6\text{--}72.3\text{ GB}$ peak VRAM on 80\,GB H100) and updated by \textbf{per-tensor RMS-normalized 1-moment momentum}:
+\begin{equation}
+\begin{aligned}
+  m_t &= \beta m_{t-1} + (1-\beta) g_t, \\
+  \theta_{t+1} &= \theta_t - \eta \cdot \operatorname{clip}\!\left(\frac{m_t}{\mathrm{RMS}(m_t)+\varepsilon},\; -4,\; +4\right).
+\end{aligned}
+\end{equation}
+Unlike coordinate-wise \texttt{AdamW} or \texttt{Lion}, normalizing by the \emph{tensor-wide} root-mean-square preserves relative gradient salience: the $98\%$ of weights with small KL sensitivity take sub-threshold steps and remain locked on their grid points, while only the top ${\sim}1.8\%$ most KL-salient bytes accumulate enough displacement to cross rounding boundaries cleanly (zero cliffs across all runs; $1.79\%$ quant bytes changed on \texttt{IQ2\_XXS}, $1.77\%$ on \texttt{GSQ+OPKL Q2\_K}).
+
+\section{Finding 2: The \texttt{W2A16} vs.\ \texttt{W4A4} Rotation Paradox on \texttt{Qwen3}}
+Motivated by QuaRot~\cite{ashkboos2024quarot} and SpinQuant~\cite{liu2024spinquant}, we implemented exact offline zero-overhead $R_1{+}R_2$ orthogonal rotation (\texttt{shq\_opkl/gguf\_rotate.py}), folding FP32 \texttt{RMSNorm} gains $\gamma$ into adjacent linear weights via $(W\operatorname{diag}(\gamma)) R_1$ and fusing $R_1^\top$ into preceding residual projections and $R_2$ into value/output attention heads. Functional equivalence was verified to $1.63\times 10^{-7}$ max absolute difference in FP64 and $0.001547$ held-out KL in BF16 across all 36 layers of \texttt{Qwen3-8B}.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{\textbf{Negative Result: Exact Offline $R_1{+}R_2$ Rotation Hurts Weight-Only 2-Bit GGUFs on \texttt{Qwen3-8B}.} Held-out FineWeb-Edu Top-128+Tail KL ($32\times 512$) vs.\ BF16 teacher.}
+  \label{tab:rot}
+  \begin{tabular}{lrrr}
+    \toprule
+    Format & Unrot.\ KL$\downarrow$ & $R_1{+}R_2$ KL$\downarrow$ & Ratio \\
+    \midrule
+    BF16 Equiv.\ Check & $0.00000$ & $0.00155$ & --- \\
+    Stock \texttt{IQ2\_XXS} & \textbf{0.51959} & 1.72445 & $3.32\times$ worse \\
+    Stock \texttt{Q2\_K} & \textbf{0.18100} & 0.66071 & $3.65\times$ worse \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As Table~\ref{tab:rot} shows, quantizing the rotated BF16 model to stock 2-bit GGUFs degraded held-out KL by \textbf{3.32$\times$--3.65$\times$}. The mechanism is structural: in \texttt{W4A4} quantization, activations are quantized so rotating out activation outliers helps; in \texttt{W2A16} weight-only GGUFs, activations remain FP16/BF16 and \texttt{RMSNorm} gains $\gamma$ remain \textbf{FP32}. Folding \texttt{Qwen3}'s large-magnitude $\gamma$ channels into 2-bit weights destroys this free FP32 outlier shield and inflates per-row weight dynamic range far more than Hadamard mixing suppresses it. Retaining unrotated weights while jointly tuning FP32 \texttt{RMSNorm} gains with \texttt{Nagi-OPKL} decisively outperforms offline rotation.
+
+\section{Experimental Protocol \& Full Results}
+\paragraph{Training Mix (50/50 On-Policy Forward KL).}
+Following our earlier balanced calibration protocol, each run minimizes Top-128+Tail forward KL $\mathrm{KL}(P_{\text{BF16}}\|Q_{\text{GGUF}})$ over $384\times 512$ sequences comprising $50\%$ \texttt{FineWeb-Edu} prose and $50\%$ BF16 teacher self-rollouts (train-split math/code plus general instruction prompts, verified $0\%$ overlap with all evaluation benchmarks and JSON schemas), followed by a 15--20 step continuous-only polish phase with frozen discrete codes. Wall-clock training on $1\times$ NVIDIA H100 80\,GB is $300.8\text{ s}$ ($5.0\text{ min}$, $110{+}20$ steps) for \texttt{IQ2\_XXS} and $206.4\text{ s}$ ($3.4\text{ min}$, $90{+}15$ steps) for \texttt{GSQ+Nagi-OPKL Q2\_K}.
+
+\paragraph{Evaluation Suite (All $2{,}019$ Greedy Prompts).}
+Every model is evaluated deterministically ($T{=}0$, \texttt{enable\_thinking=False}) on full \texttt{GSM8K} test ($1{,}319$), full \texttt{MATH-500} ($500$), \texttt{Strict JSON-Schema} ($200$), 16-gram$\times 5$ infinite repetition loop rate across all outputs, and held-out \texttt{FineWeb-Edu} KL ($32\times 512$). For high-throughput exact evaluation, each GGUF is dequantized bit-exactly via \texttt{gguf.quants} into sharded safetensors and evaluated under \texttt{vLLM} (\texttt{enforce\_eager=True}). Cross-engine calibration on \texttt{ISTA-DASLab GSQ Q2\_K} confirms agreement within $0.31\text{pp}$ between unmodified stock \texttt{llama-server} ($1{,}201/1{,}319 = 91.05\%$, $475\text{ s}$) and exact-dequant \texttt{vLLM} ($1{,}205/1{,}319 = 91.36\%$, $29\text{ s}$). All three distilled GGUFs were additionally smoke-verified directly inside unmodified stock \texttt{llama-server}.
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{\textbf{\texttt{Qwen/Qwen3-8B} Full 2-Bit, 3-Bit, and 4-Bit Landscape (All $2{,}019$ Greedy Prompts per Evaluated Arm).} All 2-bit arms share bit-exact stock \texttt{llama.cpp} formats ($0$ C++ edits). 3-bit \texttt{IQ3\_XXS} arms were evaluated on official CUDA \texttt{llama.cpp} on the identical prompt suite; \texttt{Q4\_K\_M} KL is included as the 4-bit fidelity ceiling.}
+  \label{tab:main}
+  \begin{tabular}{llrrrrrrr}
+    \toprule
+    Arm (Stock \texttt{.gguf}) & Tier & Size (BPW) & KL$\downarrow$ & GSM8K$\uparrow$ & MATH-500$\uparrow$ & \textbf{Avg Math}$\uparrow$ & JSON$\uparrow$ & Loop$\downarrow$ \\
+    \midrule
+    Stock \texttt{llama.cpp} FW \texttt{IQ2\_XXS} & 2-bit & 2.319 GiB (2.43) & 0.5196 & 66.57\% & 26.00\% & 46.28\% & 94.5\% & 10.20\% \\
+    \textbf{\texttt{Nagi-OPKL IQ2\_XXS} (Ours, 5.0m)} & 2-bit & 2.319 GiB (2.43) & \textbf{0.2986} & \textbf{80.44\%} & \textbf{37.80\%} & \textbf{59.12\%} & \textbf{100.0\%} & \textbf{1.83\%} \\
+    \midrule
+    Stock \texttt{llama.cpp} FW \texttt{Q2\_K} & 2-bit & 3.056 GiB (3.20) & 0.1810 & 88.32\% & 48.40\% & 68.36\% & 100.0\% & 2.53\% \\
+    \texttt{Nagi-OPKL Q2\_K} \emph{(from stock, abl.)} & 2-bit & 3.056 GiB (3.20) & 0.1637 & 86.96\% & 47.60\% & 67.28\% & 100.0\% & 1.83\% \\
+    \texttt{ISTA-DASLab GSQ Q2\_K} \emph{(NeurIPS'26)} & 2-bit & 3.056 GiB (3.20) & 0.1117 & \textbf{91.36\%}$^\dagger$ & 49.80\% & 70.58\% & 100.0\% & 1.09\% \\
+    \textbf{\texttt{GSQ + Nagi-OPKL Q2\_K} (Ours, +3.4m)} & 2-bit & 3.056 GiB (3.20) & \textbf{0.1066} & 91.21\% & \textbf{52.40\%} & \textbf{71.80\%} & \textbf{100.0\%} & \textbf{0.89\%} \\
+    \midrule
+    Stock \texttt{llama.cpp} FW \texttt{IQ3\_XXS} & 3-bit & 3.138 GiB (3.29) & --- & 86.43\% & 57.80\% & 72.12\% & 100.0\% & --- \\
+    \texttt{Nagi 50/50 imatrix IQ3\_XXS} (Ours) & 3-bit & 3.138 GiB (3.29) & --- & 89.54\% & 59.80\% & 74.67\% & 100.0\% & 3.08\% \\
+    Stock \texttt{llama.cpp} \texttt{Q4\_K\_M} \emph{(ref)} & 4-bit & 4.70 GiB (4.92) & 0.0184 & --- & --- & --- & --- & --- \\
+    \bottomrule
+  \end{tabular}
+  \\[3pt]
+  \footnotesize{$^\dagger$Cross-checked on unmodified stock \texttt{llama-server}: $91.05\%$ ($1{,}201/1{,}319$), within $0.31\text{pp}$ of exact-dequant vLLM ($91.36\%$).}
+\end{table*}
+
+\paragraph{Key Takeaways from Table~\ref{tab:main}.}
+\begin{enumerate}
+  \item \textbf{Standalone \texttt{IQ2\_XXS} Transformation:} At $2.319\text{ GiB}$ ($6.6\times$ smaller than BF16, half the size of \texttt{Q4\_K\_M}), stock \texttt{IQ2\_XXS} is practically unusable ($10.20\%$ loops, $66.57\%$ GSM8K). Five minutes of \texttt{Nagi-OPKL} flips $1.79\%$ of bytes and delivers $+13.87\text{pp}$ GSM8K, $+11.80\text{pp}$ MATH-500, $100\%$ Strict JSON, $-42.5\%$ KL, and a $5.6\times$ loop reduction.
+  \item \textbf{Complementarity of \texttt{GSQ} and \texttt{Nagi-OPKL} on \texttt{Q2\_K}:} Running \texttt{Nagi-OPKL} directly from stock \texttt{Q2\_K} lowers KL ($-9.6\%$) and loops ($2.53\% \to 1.83\%$) yet loses $-1.08\text{pp}$ Avg Math; short STE refinement cannot replace global layer-wise grid search (\texttt{GSQ}). Conversely, stacking $3.4\text{ min}$ of \texttt{Nagi-OPKL} onto \texttt{GSQ} yields $+2.60\text{pp}$ MATH-500 ($+13$ problems), $-0.20\text{pp}$ loops ($0.89\%$), and $-4.53\%$ KL---even outperforming 3-bit stock \texttt{IQ3\_XXS} ($3.138\text{ GiB}$) on GSM8K by $+4.78\text{pp}$ ($91.21\%$ vs.\ $86.43\%$) at a smaller file size.
+  \item \textbf{Honest Headroom vs.\ 3-Bit and 4-Bit:} On competition-level MATH-500, 3-bit \texttt{IQ3\_XXS} ($57.8\%\text{--}59.8\%$) retains a $5.4\text{--}7.4\text{pp}$ lead over 2-bit \texttt{Q2\_K} ($52.4\%$), and 4-bit \texttt{Q4\_K\_M} ($4.70\text{ GiB}$) remains $5.8\times$ lower in KL ($0.0184$).
+\end{enumerate}
+
+\section{Limitations \& Next Scaling Step}
+This report validates native 2-bit differentiable GGUF optimization on a single 8B dense model (\texttt{Qwen3-8B}) where \texttt{ISTA-DASLab GSQ} baselines enable controlled apples-to-apples comparison. Two scaling boundaries warrant explicit investigation next:
+(1)~\textbf{30B-Class Dense Deployment:} At 8B scale, 4-bit \texttt{Q4\_K\_M} ($4.7\text{ GiB}$) already fits most consumer GPUs; the largest practical impact of usable 2-bit GGUFs lies at $27\text{B--}31\text{B}$ dense models (e.g., \texttt{Muse-Glimmer-1.5-30B}, \texttt{Qwen3.8-27B}), where \texttt{IQ2\_XXS} ($\approx 7\text{--}10\text{ GiB}$) unlocks 12--16\,GB GPUs and requires layer-wise CPU-offloaded FP32 master states for single-GPU training.
+(2)~\textbf{High-Count Sparse MoEs:} With 128--256 routed experts ($3\text{--}5\%$ active per token), short calibration runs risk expert gradient starvation and require routing-balanced coverage.
+
+\section*{Reproducibility \& Open Artifacts}
+All code (\texttt{shq\_opkl/gguf\_codecs.py}, \texttt{gguf\_rotate.py}, \texttt{run\_gguf\_opkl.py}), $26$ pytest unit tests (including $7$ codec/lattice/gradient/patch tests), and raw JSON receipts are released under Apache-2.0 at \url{https://github.com/nagisanzenin/shq-opkl} (release \texttt{v0.4.0}, Zenodo DOI \texttt{10.5281/zenodo.25540637}). Both verified stock GGUFs are hosted at \url{https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF}.
+
+\begin{thebibliography}{6}
+\bibitem{dadgarnia2026gsq}
+A.~Dadgarnia, S.~Tabesh, M.~Nikdan, M.~Helcig, E.~Kurti\'c, M.~Kleinegger, and D.~Alistarh.
+\newblock GSQ: Highly-Accurate Low-Precision Scalar Quantization for LLMs via Gumbel-Softmax Sampling.
+\newblock \emph{NeurIPS 2026} (arXiv:2604.18556), 2026.
+
+\bibitem{ashkboos2024quarot}
+S.~Ashkboos, A.~Mohtashami, M.~L. Croci, B.~Li, P.~Cameron, M.~Jaggi, D.~Alistarh, T.~Hoefler, and J.~Hensman.
+\newblock QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs.
+\newblock \emph{NeurIPS}, 2024.
+
+\bibitem{liu2024spinquant}
+Z.~Liu, C.~Zhao, I.~Fedorov, B.~Soran, D.~Choudhary, R.~Krishnamoorthi, V.~Chandra, Y.~Tian, and T.~Blankevoort.
+\newblock SpinQuant: LLM Quantization with Learned Rotations.
+\newblock \emph{ICLR}, 2025.
+
+\bibitem{malinovskii2024pv}
+V.~Malinovskii, D.~Mazur, I.~Ilin, D.~Kuznedelev, K.~Burlachenko, K.~Yi, D.~Alistarh, and P.~Richt\'arik.
+\newblock PV-Tuning: Beyond Straight-Through Estimation for Extreme LLM Compression.
+\newblock \emph{NeurIPS}, 2024.
+
+\bibitem{llamacpp}
+G.~Gerganov and contributors.
+\newblock \texttt{llama.cpp}: LLM inference in C/C++.
+\newblock \url{https://github.com/ggml-org/llama.cpp}, 2023--2026.
+\end{thebibliography}
+
+\end{document}
