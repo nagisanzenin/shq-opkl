@@ -1,5 +1,7 @@
 # Nagi-OPKL Inside Native Stock `llama.cpp` 2-Bit GGUFs (`IQ2_XXS` & `Q2_K`)
 
+![Bit-Exact Differentiable 2-Bit llama.cpp GGUFs Results](v0.4.0_2bit_gguf_sota.png)
+
 > **Headline:** End-to-end 50/50 On-Policy Forward KL + `SalientRMSMomentum` discrete code/sub-scale refinement directly inside unmodified stock `llama.cpp` `.gguf` files (zero format changes, zero extra bytes, zero C++ edits):
 > 1. **`IQ2_XXS` (`2.319 GiB`, `2.426 bpw`, 5.0 min on 1× H100):** **`+13.87 pp` GSM8K** (`66.57% → 80.44%`), **`+11.80 pp` MATH-500** (`26.00% → 37.80%`), **`+12.84 pp` Avg Math**, **`100.00%` Strict JSON** (`+5.50 pp`), **`5.6×` fewer infinite loops** (`10.20% → 1.83%`), **`-42.53%` held-out KL** (`0.5196 → 0.2986`).
 > 2. **`GSQ + Nagi-OPKL Q2_K` (`3.056 GiB`, `3.199 bpw`, 3.4 min on 1× H100):** Stacked on top of Dan Alistarh's lab's April 2026 SOTA [`ISTA-DASLab/Qwen3-8B-GGUF-GSQ`](https://huggingface.co/ISTA-DASLab/Qwen3-8B-GGUF-GSQ) (`arXiv:2604.18556`), achieves **`+2.60 pp` MATH-500** (`49.80% → 52.40%`, +13 solved competition problems), **`+1.22 pp` Avg Math** (`70.58% → 71.80%`), **`-0.20 pp` lower loops** (`1.09% → 0.89%`), **`-4.53%` lower held-out KL** (`0.1117 → 0.1066`), and `100.00%` Strict JSON at byte-identical size.
