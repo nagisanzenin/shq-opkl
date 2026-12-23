@@ -1,0 +1,19 @@
+=== LEAN VERSION ===
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+=== TARGET FILE ===
+formal/SOTA_Breakthrough_Proofs.lean
+=== COMPILE & AXIOM AUDIT ===
+'SOTABreakthrough.theorem1a_embedding_vs_depth_strict_gain' depends on axioms: [propext]
+'SOTABreakthrough.theorem2a_radial_angular_pythagoras' depends on axioms: [propext]
+'SOTABreakthrough.theorem2b_subscale_cauchy_schwarz_dominance' depends on axioms: [propext]
+'SOTABreakthrough.theorem2c_iq2s_iq3s_closed_form_signed_lattice_optimality' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SOTABreakthrough.theorem3a_rmsnorm_gauge_invariance' does not depend on any axioms
+'SOTABreakthrough.theorem3b_gauge_strict_radius_contraction' depends on axioms: [propext]
+'SOTABreakthrough.theorem3c_bottleneck_concentration_bound' depends on axioms: [propext]
+'SOTABreakthrough.theorem4a_diagonal_imatrix_blindness' depends on axioms: [propext]
+'SOTABreakthrough.theorem4b_top2_margin_hinge_flip_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SOTABreakthrough.QField.qfield_nonvacuity_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SOTABreakthrough.concrete_sota_breakthrough_certifications' does not depend on any axioms
+=== EXIT CODE: 0 ===
