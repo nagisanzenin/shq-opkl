@@ -1,0 +1,23 @@
+=== LEAN VERSION ===
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+=== TARGET FILE ===
+formal/PostRCO_HybridSSM_Proofs.lean
+=== COMPILE & AXIOM AUDIT ===
+'PostRCOHybridSSM.theorem1a_horizon_variance_closed_form' does not depend on any axioms
+'PostRCOHybridSSM.theorem1b_long_horizon_strict_amplification' depends on axioms: [propext]
+'PostRCOHybridSSM.theorem1c_amplification_gt_one_plus_a2' depends on axioms: [propext]
+'PostRCOHybridSSM.theorem2a_cross_layer_perturbation' does not depend on any axioms
+'PostRCOHybridSSM.theorem2b_scale_recalibration_completing_square' depends on axioms: [propext, Quot.sound]
+'PostRCOHybridSSM.theorem2c_scale_strict_dominance' depends on axioms: [propext, Quot.sound]
+'PostRCOHybridSSM.theorem3a_agentic_episode_drop_lower_bound' depends on axioms: [propext]
+'PostRCOHybridSSM.theorem4a_homogeneous_superblock_scale' does not depend on any axioms
+'PostRCOHybridSSM.theorem4b_bihomogeneous_q2k_scale' does not depend on any axioms
+'PostRCOHybridSSM.theorem5a_synchronized_cliff' does not depend on any axioms
+'PostRCOHybridSSM.theorem5b_salient_rms_selectivity_bound' depends on axioms: [propext, Quot.sound]
+'PostRCOHybridSSM.theorem5c_hysteresis_no_oscillation' depends on axioms: [propext]
+'PostRCOHybridSSM.theorem6_rmsnorm_fold_blowup' depends on axioms: [propext]
+'PostRCOHybridSSM.QField.qfield_horizon_and_hysteresis_certified' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PostRCOHybridSSM.concrete_post_rco_certifications' does not depend on any axioms
+=== EXIT CODE: 0 ===
