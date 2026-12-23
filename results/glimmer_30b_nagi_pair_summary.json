@@ -1,0 +1,85 @@
+{
+  "stage": "glimmer_eval_pair",
+  "model_id": "meta-models/Muse-Glimmer-1.5-30B",
+  "skip_gsm8k": true,
+  "fw_json_only": true,
+  "fw_math500_saved_pct": 74.8,
+  "fineweb": {
+    "stage": "glimmer_eval",
+    "label": "fineweb_iq3_xxs",
+    "gguf_file": "Muse-Glimmer-1.5-30B-FineWeb-IQ3_XXS.gguf",
+    "gguf_bytes": 11142406176,
+    "gguf_gib": 10.3772,
+    "gsm8k_acc_pct": null,
+    "gsm8k_correct": null,
+    "gsm8k_total": 0,
+    "math500_acc_pct": null,
+    "math500_correct": null,
+    "math500_total": 0,
+    "avg_math_pct": null,
+    "strict_json": {
+      "n": 200.0,
+      "strict_pass_rate": 1.0,
+      "fenced_pass_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "schema_error_rate": 0.0,
+      "schema_valid_pct": 100.0,
+      "fenced_valid_pct": 100.0
+    },
+    "generation_health": {
+      "mean_tokens": 116.345,
+      "p95_tokens": 140.0,
+      "infinite_loop_rate": 0.0,
+      "repetition_loop_rate_pct": 0.0
+    },
+    "timings_s": {
+      "gsm8k": 0.0,
+      "math500": 0.0,
+      "json": 97.88
+    },
+    "wall_s": 107.03
+  },
+  "nagi": {
+    "stage": "glimmer_eval",
+    "label": "nagi_iq3_xxs",
+    "gguf_file": "Muse-Glimmer-1.5-30B-Nagi-IQ3_XXS.gguf",
+    "gguf_bytes": 11142406176,
+    "gguf_gib": 10.3772,
+    "gsm8k_acc_pct": null,
+    "gsm8k_correct": null,
+    "gsm8k_total": 0,
+    "math500_acc_pct": 75.6,
+    "math500_correct": 378,
+    "math500_total": 500,
+    "avg_math_pct": 75.6,
+    "strict_json": {
+      "n": 200.0,
+      "strict_pass_rate": 1.0,
+      "fenced_pass_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "schema_error_rate": 0.0,
+      "schema_valid_pct": 100.0,
+      "fenced_valid_pct": 100.0
+    },
+    "generation_health": {
+      "mean_tokens": 292.56857142857143,
+      "p95_tokens": 1008.0,
+      "infinite_loop_rate": 0.004285714285714286,
+      "repetition_loop_rate_pct": 0.4286
+    },
+    "timings_s": {
+      "gsm8k": 0.0,
+      "math500": 517.26,
+      "json": 92.58
+    },
+    "wall_s": 662.99
+  },
+  "delta": {
+    "gsm8k_pp": null,
+    "math500_pp": 0.8,
+    "strict_json_pp": 0.0,
+    "fenced_json_pp": 0.0,
+    "loop_rate_pp": 0.4286
+  },
+  "wall_s": 772.75
+}

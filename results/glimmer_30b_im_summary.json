@@ -1,0 +1,19 @@
+{
+  "stage": "glimmer_imatrix",
+  "repo": "ggml-org/Muse-Glimmer-1.5-30B-GGUF",
+  "overlaps": 0,
+  "rollouts_generated": 96,
+  "rollout_tokens_total": 27247,
+  "chunks": 64,
+  "imatrix_bytes": {
+    "fineweb": 26804672,
+    "nagi": 26804672
+  },
+  "timings_s": {
+    "download": 79.61,
+    "rollouts": 244.62,
+    "imatrix_fw": 133.93,
+    "imatrix_nagi": 148.49
+  },
+  "wall_s": 606.96
+}

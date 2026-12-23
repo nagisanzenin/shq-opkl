@@ -1,0 +1,34 @@
+{
+  "stage": "qwen3_cpu_quant",
+  "model_id": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "quant": "IQ3_XXS",
+  "gguf_bytes": 11849334848,
+  "gguf_gib": 11.0356,
+  "qtype_check": {
+    "total_gib": 11.03,
+    "total_params_B": 30.532,
+    "overall_bpw": 3.103,
+    "exps_qtypes": {
+      "IQ3_XXS": 144
+    },
+    "bytes_by_qtype_gib": {
+      "IQ3_XXS": 10.336,
+      "IQ3_S": 0.286,
+      "Q5_K": 0.199,
+      "IQ2_S": 0.135,
+      "F32": 0.048,
+      "Q4_K": 0.026
+    }
+  },
+  "files": [
+    "Qwen3-30B-A3B-Base-IQ3_XXS.gguf",
+    "Qwen3-30B-A3B-EBMoE-IQ3_XXS.gguf"
+  ],
+  "timings_s": {
+    "download": 87.96,
+    "convert": 255.64,
+    "quantize": 680.62,
+    "copy": 30.04
+  },
+  "wall_s": 1061.44
+}

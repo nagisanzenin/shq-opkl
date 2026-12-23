@@ -1,7 +1,7 @@
 {
   "title": "SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning — And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ",
   "upload_type": "software",
-  "description": "3.125-bit Single-LUT On-Policy KL post-training quantization surpassing 4-bit PTQ and llama.cpp Q3_K_M on mathematical reasoning, now with a real fused 16-byte LUT Triton W3A16 GPU kernel (3.13x Qwen3-8B CUDA-Graph decode speedup, 4.93x linear VRAM reduction), exact iso-step/iso-LR controls, 100.0% Strict JSON recovery (Balanced v2), 30 machine-checked Lean 4 theorems (0 sorry), mechanistic Logit-Margin Erosion anatomy, standalone 3-bit CLI, and raw JSON evaluation receipts.",
+  "description": "3.125-bit Single-LUT On-Policy KL post-training quantization surpassing 4-bit PTQ and llama.cpp Q3_K_M on mathematical reasoning, with a real fused 16-byte LUT Triton W3A16 GPU kernel (3.13x Qwen3-8B CUDA-Graph decode speedup, 4.93x linear VRAM reduction), 4-for-4 Dense llama-imatrix scaling up to 30B (Muse-Glimmer-1.5-30B-Nagi-GGUF 10.38 GiB, +0.80pp MATH-500, 100.0% Strict JSON), Nemotron silent IQ4_NL fallback forensics, Empirical-Bayes per-expert MoE imatrix fusion (eb_fuse_imatrix.py) on 128-expert Qwen3-30B-A3B, 46 machine-checked Lean 4 theorems (0 sorry), and raw JSON evaluation receipts.",
   "creators": [
     {
       "name": "Duong Quan",

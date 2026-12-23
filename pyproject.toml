@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shq-opkl"
-version = "0.2.0"
-description = "3.125-bit Single-LUT On-Policy KL Post-Training Quantization for Reasoning LLMs"
+version = "0.3.0"
+description = "3.125-bit Single-LUT On-Policy KL Post-Training Quantization & Empirical-Bayes MoE Imatrix Fusion for Reasoning LLMs"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -19,9 +19,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0", "datasets>=3.0.0"]
+moe = ["gguf>=0.14.0"]
 
 [project.scripts]
 shq-opkl = "shq_opkl.cli:main"
+eb-fuse-imatrix = "shq_opkl.eb_fuse_imatrix:main"
 
 [tool.setuptools.packages.find]
 include = ["shq_opkl*"]

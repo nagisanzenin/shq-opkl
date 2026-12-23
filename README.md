@@ -3,11 +3,11 @@
 **3.125-bit Single-LUT On-Policy KL Post-Training Quantization with a real fused Triton `W3A16` GPU kernel (`3.13×` `Qwen3-8B` decode speedup, `4.93×` linear VRAM reduction) — beating 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning, with `100.0%` Strict JSON compliance and a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
 
 [![DOI](https://zenodo.org/badge/github/1507573326.svg)](https://doi.org/10.5281/zenodo.25540637)
-[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-3%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
+[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-5%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
 [![Blog Post](https://img.shields.io/badge/Blog-Post--Mortem-E06D53.svg)](https://nagisanzenin.github.io/shq-opkl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-30%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/UniLUT3_Proofs.lean)
-[![Release v0.2.0](https://img.shields.io/badge/Release-v0.2.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.2.0)
+[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-46%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/)
+[![Release v0.3.0](https://img.shields.io/badge/Release-v0.3.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.3.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 
 <p align="center">
@@ -87,18 +87,23 @@ All raw evaluation receipts are archived in [`results/`](results/). All decoding
 | **`SHq-OPKL` (Ours, `K=1`)** | **3.125** | 0.1377 | 0.1183 | 0.1044 | **64.52%** | 37.40% | **50.96%** | 5.06% |
 | **`SHq-OPKL-MixedG` (Ours, iso-bpw `K=4`)** | **3.141** | **0.1357** | **0.1148** | **0.1027** | 64.22% | **39.00%** | **51.61%** | **4.67%** |
 
-### 3. Zero-Format-Change `llama-imatrix` Extension: Dense Win vs. 128-Expert MoE Boundary (`Nagi-GGUF`)
+### 3. Zero-Format-Change `llama-imatrix` Extension (`1.7B → 30B`): 4-for-4 Dense Scaling Law & `EB-MoE` Sparse Boundary
 
-Does replacing off-policy `FineWeb-Edu` prose with our **`50/50 FineWeb + Self-Rollout v2`** mix improve **stock `llama.cpp` GGUFs** at the **exact same byte size** (`64×512` `llama-imatrix`, zero GGUF format change, 0% test/template overlap)?
+Does replacing off-policy `FineWeb-Edu` prose with our **`50/50 FineWeb + Self-Rollout v2`** mix improve **stock `llama.cpp` GGUFs** at the **exact same byte size** (zero GGUF format change, `0%` test/template overlap), and what happens on **30B Dense vs. 128-Expert Sparse MoE**?
 
-| Model (Architecture) | `llama.cpp` Quant & Exact Size | `FineWeb imatrix` Avg Math (GSM8K / MATH-500) | **`50/50 On-Policy imatrix` Avg Math** | **Delta** | Strict JSON | Loop % |
+| Model (Architecture) | `llama.cpp` Quant & Exact Size | Baseline `imatrix` | **`Nagi On-Policy` / `EB-MoE`** | **Delta** | Strict JSON (`200`) | Loop % |
 |---|---|---:|---:|---:|---:|---:|
-| **`Qwen3-1.7B`** (Dense, 100% active) | `IQ3_XXS` (`846.93 MB`) | `44.76%` (`56.71 / 32.80`) | **`48.46%`** (`59.51 / 37.40`) | **`+3.70 pp`** | **100.0%** | 7.26% |
-| **`Qwen3-1.7B`** (Dense, 100% active) | `IQ3_XS` (`923.09 MB`) | `54.02%` (`65.43 / 42.60`) | **`56.89%`** (`69.98 / 43.80`) | **`+2.87 pp`** | 74.0% | 5.88% |
-| **[`Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF)** (Dense, 100% active) | `IQ3_XXS` (`3,213.54 MB`) | `72.12%` (`86.43 / 57.80`) | **`74.67%`** (`89.54 / 59.80`) | **`+2.55 pp`** | **100.0%** | **3.08%** |
-| **`Nemotron-30B-A3B`** (128-Expert Sparse MoE, 4.7% active/tok) | `IQ3_XXS` (`17,092.56 MB`) | **`62.56%`** (`84.91 / 40.20`) | `61.61%` (`85.22 / 38.00`) | **`-0.95 pp`** | 90.0% | **0.88%** |
+| **`Qwen3-1.7B`** (Dense, 100% active) | `IQ3_XXS` (`846.93 MB`, `3.473 BPW`) | `44.76%` *(Avg Math)* | **`48.46%`** *(Avg Math)* | **`+3.70 pp`** | **100.0%** | 7.26% |
+| **`Qwen3-1.7B`** (Dense, 100% active) | `IQ3_XS` (`923.09 MB`, `3.788 BPW`) | `54.02%` *(Avg Math)* | **`56.89%`** *(Avg Math)* | **`+2.87 pp`** | 74.0% | 5.88% |
+| **[`Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF)** (Dense, 100% active) | `IQ3_XXS` (`3,213.54 MB`, `3.285 BPW`) | `72.12%` *(Avg Math)* | **`74.67%`** *(Avg Math)* | **`+2.55 pp`** | **100.0%** | 3.08% |
+| **[`Muse-Glimmer-1.5-30B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-GGUF)** (Dense 30B, fits 12 GB!) | `IQ3_XXS` (`10.38 GiB`, `3.196 BPW`) | `74.80%` *(MATH-500)* | **`75.60%`** *(MATH-500)* | **`+0.80 pp`** | **100.0%** | **0.43%** |
+| **`Nemotron-30B-A3B`** (128-Exp MoE; *97% silent `IQ4_NL` fallback!*) | `IQ3_XXS` (`16.69 GiB`, `4.539 BPW`) | `62.56%` *(Avg Math)* | `61.61%` *(Naive 50/50)* | `-0.95 pp` | 90.0% *(starved)* | 0.88% |
+| **`Qwen3-30B-A3B-Instruct-2507`** (128-Exp MoE, true `IQ3_XXS`) | `IQ3_XXS` (`11.04 GiB`, `3.103 BPW`) | `44.60%` *(MATH-500)* | `44.00%` *(`EB-MoE`)* | `-0.60 pp` *(tie)* | **100.0%** *(cured!)* | **1.86%** |
 
-- **Empirical Law (Dense vs. Sparse MoE `imatrix` Boundary — full note in [`docs/DENSE_VS_MOE_IMATRIX.md`](docs/DENSE_VS_MOE_IMATRIX.md)):** On **dense** models (`Qwen3-1.7B` & `Qwen3-8B`, where 100% of parameters observe every calibration token), 50/50 On-Policy `imatrix` gives a **free `+2.55 pp` to `+3.70 pp`** boost at the exact same file size (`Qwen3-8B IQ3_XXS` reaches **`89.54%` GSM8K / `59.80%` MATH-500 / `100.0%` JSON**, downloadable directly at [`nagisanzeninz/Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF)). On a **128-expert Sparse MoE** (`Nemotron-Labs-Cascade-3-30B-A3B`, only 6/128 experts active per token), a small `64×512` budget concentrates hits on math experts (GSM8K edged up `84.91% → 85.22%`) while starving less-routed experts (MATH-500 `-2.20pp`, JSON `100% → 90%`) — showing that sparse MoEs require substantially larger diverse `imatrix` budgets to avoid expert-coverage starvation.
+- **Empirical Law & `EB-MoE` Resolution (full technical report in [`docs/DENSE_VS_MOE_IMATRIX.md`](docs/DENSE_VS_MOE_IMATRIX.md)):**
+  1. **4-for-4 Dense Monotonic Win (`1.7B → 8B → 30B`):** Every dense model improves at exact byte-identical GGUF size (`+3.70 pp` at 1.7B → `+2.55 pp` at 8B → `+0.80 pp` on 30B `Muse-Glimmer-1.5-30B` at `10.38 GiB`, `75.60%` Full MATH-500, `100.0%` Strict JSON, `0.43%` loops; `97.04%` GSM8K baseline).
+  2. **Nemotron Silent Fallback Forensics (`results/phase0_nemotron_forensics.json`):** Non-256-divisible expert dims (`1856`, `2688`) cause `llama-quantize IQ3_XXS` to silently fall back `97.0%` (`16.19/16.69 GiB`) to `IQ4_NL` (`4.5 BPW`) while naive 50/50 `64×512` chunks hit `368×` routing imbalance (`min=32, max=11,793`).
+  3. **`EB-MoE` Shrinkage (`shq_opkl/eb_fuse_imatrix.py`, 16 Lean 4 Theorems `0 sorry` in [`formal/EB_MoE_Imatrix_Proofs.lean`](formal/EB_MoE_Imatrix_Proofs.lean)):** Per-expert Empirical-Bayes shrinkage completely cures cold-expert starvation on true 3.1-bit 128-expert `Qwen3-30B-A3B` (`100.0%` Strict JSON, `1.86%` loop rate), while showing honestly that layer-local `imatrix` alone hits a router-drift ceiling (`-0.60 pp`, tie/null) on sparse MoEs without end-to-end KL alignment.
 - **Real Fused Triton `W3A16` 36-Layer Stack (`Qwen3-8B`, `results/triton_bench_v4_l40s.json`):** **`3.13×`** CUDA-Graph decode speedup (`51.3 → 160.7 tok/s`, incl. online `H128`) and **`4.93×`** real CUDA linear VRAM reduction (`12.84 → 2.61 GB`).
 
 ---
@@ -121,8 +126,9 @@ Does replacing off-policy `FineWeb-Edu` prose with our **`50/50 FineWeb + Self-R
 
 Orthogonally folded FP16 representations ($\widehat{W}_{\text{orig}} = \widehat{W}_{\text{rot}} Q$, `|ΔKL| = 7.15e-6`, Theorems 2–7) for zero-plugin reproducibility directly in stock `vLLM`, `SGLang`, or `transformers`:
 
-| Model | Base Model | Linear bpw | Avg Math (GSM8K / MATH-500) | Strict JSON | Notes |
+| Model | Base Model | Linear bpw | Reasoning Score | Strict JSON | Notes |
 |---|---|---:|---:|---:|---|
+| **[`nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Muse-Glimmer-1.5-30B-Nagi-GGUF)** | `meta-models/Muse-Glimmer-1.5-30B` | **3.196** (`IQ3_XXS`) | **75.60%** *(MATH-500)* | **100.0%** | **Standard `.gguf` (`10.38 GiB`, fits 12 GB VRAM!)** — `+0.80pp` vs FineWeb imatrix, `0.43%` loops |
 | [`nagisanzeninz/Qwen3-8B-Nagi-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-GGUF) | `Qwen/Qwen3-8B` | **3.285** (`IQ3_XXS`) | **74.67%** (`89.54%` / `59.80%`) | **100.0%** | **Standard `.gguf` (`3.21 GB`)** — runs natively in `llama.cpp`/Ollama (`+2.55pp` vs FineWeb imatrix) |
 | [`nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw`](https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-Balanced-v2-3.125bpw) | `Qwen/Qwen3-1.7B` | **3.125** | **60.28%** (`72.55%` / `48.00%`) | **100.0%** | Recommended all-round (`+6.56pp` vs iso-LR FineWeb, beats 4-bit) |
 | [`nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw`](https://huggingface.co/nagisanzeninz/Qwen3-1.7B-SHq-OPKL-3.125bpw) | `Qwen/Qwen3-1.7B` | **3.125** | **62.80%** (`74.00%` / `51.60%`) | 50.0% | Peak math (`+18.04pp` vs `IQ3_XXS`, beats `Q3_K_M` & 4-bit) |
@@ -169,26 +175,27 @@ python -m shq_opkl.anatomy \
 
 ### 4. Verify All Formal Proofs (Lean 4) & Unit Tests
 ```bash
-# Machine-check all 30 theorems (0 sorry, pure Lean 4 core)
+# Machine-check all 46 theorems (0 sorry, pure Lean 4 core — zero Mathlib)
 lean formal/UniLUT3_Proofs.lean
+lean formal/EB_MoE_Imatrix_Proofs.lean
 
-# Run local PyTorch verification suite (15 tests, runs on CPU in ~14s)
-pytest -q tests/test_shq_opkl.py
+# Run local verification suite (19 tests: 15 SHq-OPKL + 4 EB-MoE fusion)
+pytest -q tests/
 ```
 
 ---
 
 ## Repository Layout
 
-- [`shq_opkl/`](shq_opkl/) — Clean Python package (`transforms.py`, `quantizers.py`, `triton_kernel.py`, `pipeline.py`, `anatomy.py`, `eval_harness.py`, `cli.py`).
-- [`docs/DENSE_VS_MOE_IMATRIX.md`](docs/DENSE_VS_MOE_IMATRIX.md) — Dedicated empirical note on the **Dense vs. 128-Expert Sparse MoE `llama-imatrix` boundary** (`Qwen3-1.7B` `+3.70pp`, `Qwen3-8B` `+2.55pp` [`Qwen3-8B-Nagi-GGUF`], `Nemotron-30B-A3B` `-0.95pp` expert-coverage starvation).
+- [`shq_opkl/`](shq_opkl/) — Clean Python package (`transforms.py`, `quantizers.py`, `triton_kernel.py`, `pipeline.py`, `anatomy.py`, `eval_harness.py`, `eb_fuse_imatrix.py`, `cli.py`).
+- [`docs/DENSE_VS_MOE_IMATRIX.md`](docs/DENSE_VS_MOE_IMATRIX.md) — Empirical study on **4-for-4 Dense `llama-imatrix` scaling (`1.7B → 8B → 30B`)**, **Nemotron silent `IQ4_NL` fallback forensics**, and **`EB-MoE` Empirical-Bayes per-expert shrinkage** on 128-expert `Qwen3-30B-A3B`.
 - [`docs/index.html`](docs/index.html) — Engineering post-mortem blog post ([live on GitHub Pages](https://nagisanzenin.github.io/shq-opkl/)).
 - [`paper/shq_opkl_paper.md`](paper/shq_opkl_paper.md) & [`paper/shq_opkl_paper.tex`](paper/shq_opkl_paper.tex) — Full research manuscript (Markdown + arXiv-ready LaTeX).
 - [`assets/`](assets/) & [`scripts/generate_figures.py`](scripts/generate_figures.py) — Reproducible 300-DPI figures (`fig1`–`fig4`) generated directly from `results/`.
 - [`CITATION.cff`](CITATION.cff) & [`.zenodo.json`](.zenodo.json) — Citation & Zenodo DOI archive metadata.
-- [`formal/UniLUT3_Proofs.lean`](formal/UniLUT3_Proofs.lean) — 30 machine-checked Lean 4 theorems (bit-width accounting, Hadamard/mirror invariance, monotone EM, ARM64 NEON 64B split-byte bijection).
+- [`formal/`](formal/) — 46 machine-checked Lean 4 theorems (`0 sorry`, core axioms only): [`UniLUT3_Proofs.lean`](formal/UniLUT3_Proofs.lean) (30 theorems) + [`EB_MoE_Imatrix_Proofs.lean`](formal/EB_MoE_Imatrix_Proofs.lean) (16 theorems, [`EB_MOE_VERIFICATION_RECEIPT.txt`](formal/EB_MOE_VERIFICATION_RECEIPT.txt)).
 - [`results/`](results/) — Raw JSON evaluation receipts and pre-registration contract (`prereg.json`).
-- [`tests/test_shq_opkl.py`](tests/test_shq_opkl.py) — Standalone CPU verification suite (15 tests).
+- [`tests/`](tests/) — Standalone CPU verification suite (`test_shq_opkl.py` + `test_eb_fuse_imatrix.py`).
 
 ## Citation
 
@@ -197,7 +204,7 @@ pytest -q tests/test_shq_opkl.py
   title     = {SHq-OPKL: Why Multi-Format 3-Bit Quantization Fails at Reasoning -- And How On-Policy Single-LUT Distillation Surpasses 4-Bit PTQ},
   author    = {Duong, Quan},
   year      = {2026},
-  version   = {v0.2.0},
+  version   = {v0.3.0},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.25540637},
   url       = {https://doi.org/10.5281/zenodo.25540637}

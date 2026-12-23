@@ -1,0 +1,29 @@
+{
+  "stage": "glimmer_quant",
+  "quant": "IQ3_XXS",
+  "gguf_bytes": 11142406176,
+  "gguf_gib": 10.3772,
+  "qtype_check": {
+    "total_gib": 10.3649,
+    "total_params_B": 27.855,
+    "overall_bpw": 3.196,
+    "bytes_by_qtype_gib": {
+      "IQ3_XXS": 7.897,
+      "IQ3_S": 1.105,
+      "Q5_K": 0.861,
+      "IQ2_S": 0.449,
+      "Q4_K": 0.046,
+      "F32": 0.005
+    }
+  },
+  "files": [
+    "Muse-Glimmer-1.5-30B-FineWeb-IQ3_XXS.gguf",
+    "Muse-Glimmer-1.5-30B-Nagi-IQ3_XXS.gguf"
+  ],
+  "timings_s": {
+    "download": 36.2,
+    "quantize": 639.43,
+    "copy": 30.79
+  },
+  "wall_s": 722.87
+}
