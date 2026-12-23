@@ -126,13 +126,6 @@ Motivated by QuaRot~\cite{ashkboos2024quarot} and SpinQuant~\cite{liu2024spinqua
 
 As Table~\ref{tab:rot} shows, quantizing the rotated BF16 model to stock 2-bit GGUFs degraded held-out KL by \textbf{3.32$\times$--3.65$\times$}. The mechanism is structural: in \texttt{W4A4} quantization, activations are quantized so rotating out activation outliers helps; in \texttt{W2A16} weight-only GGUFs, activations remain FP16/BF16 and \texttt{RMSNorm} gains $\gamma$ remain \textbf{FP32}. Folding \texttt{Qwen3}'s large-magnitude $\gamma$ channels into 2-bit weights destroys this free FP32 outlier shield and inflates per-row weight dynamic range far more than Hadamard mixing suppresses it. Retaining unrotated weights while jointly tuning FP32 \texttt{RMSNorm} gains with \texttt{Nagi-OPKL} decisively outperforms offline rotation.
 
-\section{Experimental Protocol \& Full Results}
-\paragraph{Training Mix (50/50 On-Policy Forward KL).}
-Following our earlier balanced calibration protocol, each run minimizes Top-128+Tail forward KL $\mathrm{KL}(P_{\text{BF16}}\|Q_{\text{GGUF}})$ over $384\times 512$ sequences comprising $50\%$ \texttt{FineWeb-Edu} prose and $50\%$ BF16 teacher self-rollouts (train-split math/code plus general instruction prompts, verified $0\%$ overlap with all evaluation benchmarks and JSON schemas), followed by a 15--20 step continuous-only polish phase with frozen discrete codes. Wall-clock training on $1\times$ NVIDIA H100 80\,GB is $300.8\text{ s}$ ($5.0\text{ min}$, $110{+}20$ steps) for \texttt{IQ2\_XXS} and $206.4\text{ s}$ ($3.4\text{ min}$, $90{+}15$ steps) for \texttt{GSQ+Nagi-OPKL Q2\_K}.
-
-\paragraph{Evaluation Suite (All $2{,}019$ Greedy Prompts).}
-Every model is evaluated deterministically ($T{=}0$, \texttt{enable\_thinking=False}) on full \texttt{GSM8K} test ($1{,}319$), full \texttt{MATH-500} ($500$), \texttt{Strict JSON-Schema} ($200$), 16-gram$\times 5$ infinite repetition loop rate across all outputs, and held-out \texttt{FineWeb-Edu} KL ($32\times 512$). For high-throughput exact evaluation, each GGUF is dequantized bit-exactly via \texttt{gguf.quants} into sharded safetensors and evaluated under \texttt{vLLM} (\texttt{enforce\_eager=True}). Cross-engine calibration on \texttt{ISTA-DASLab GSQ Q2\_K} confirms agreement within $0.31\text{pp}$ between unmodified stock \texttt{llama-server} ($1{,}201/1{,}319 = 91.05\%$, $475\text{ s}$) and exact-dequant \texttt{vLLM} ($1{,}205/1{,}319 = 91.36\%$, $29\text{ s}$). All three distilled GGUFs were additionally smoke-verified directly inside unmodified stock \texttt{llama-server}.
-
 \begin{table*}[t]
   \centering
   \footnotesize
@@ -159,6 +152,13 @@ Every model is evaluated deterministically ($T{=}0$, \texttt{enable\_thinking=Fa
   \\[3pt]
   \footnotesize{$^\dagger$Cross-checked on unmodified stock \texttt{llama-server}: $91.05\%$ ($1{,}201/1{,}319$), within $0.31\text{pp}$ of exact-dequant vLLM ($91.36\%$).}
 \end{table*}
+
+\section{Experimental Protocol \& Full Results}
+\paragraph{Training Mix (50/50 On-Policy Forward KL).}
+Following our earlier balanced calibration protocol, each run minimizes Top-128+Tail forward KL $\mathrm{KL}(P_{\text{BF16}}\|Q_{\text{GGUF}})$ over $384\times 512$ sequences comprising $50\%$ \texttt{FineWeb-Edu} prose and $50\%$ BF16 teacher self-rollouts (train-split math/code plus general instruction prompts, verified $0\%$ overlap with all evaluation benchmarks and JSON schemas), followed by a 15--20 step continuous-only polish phase with frozen discrete codes. Wall-clock training on $1\times$ NVIDIA H100 80\,GB is $300.8\text{ s}$ ($5.0\text{ min}$, $110{+}20$ steps) for \texttt{IQ2\_XXS} and $206.4\text{ s}$ ($3.4\text{ min}$, $90{+}15$ steps) for \texttt{GSQ+Nagi-OPKL Q2\_K}.
+
+\paragraph{Evaluation Suite (All $2{,}019$ Greedy Prompts).}
+Every model is evaluated deterministically ($T{=}0$, \texttt{enable\_thinking=False}) on full \texttt{GSM8K} test ($1{,}319$), full \texttt{MATH-500} ($500$), \texttt{Strict JSON-Schema} ($200$), 16-gram$\times 5$ infinite repetition loop rate across all outputs, and held-out \texttt{FineWeb-Edu} KL ($32\times 512$). For high-throughput exact evaluation, each GGUF is dequantized bit-exactly via \texttt{gguf.quants} into sharded safetensors and evaluated under \texttt{vLLM} (\texttt{enforce\_eager=True}). Cross-engine calibration on \texttt{ISTA-DASLab GSQ Q2\_K} confirms agreement within $0.31\text{pp}$ between unmodified stock \texttt{llama-server} ($1{,}201/1{,}319 = 91.05\%$, $475\text{ s}$) and exact-dequant \texttt{vLLM} ($1{,}205/1{,}319 = 91.36\%$, $29\text{ s}$). All three distilled GGUFs were additionally smoke-verified directly inside unmodified stock \texttt{llama-server}.
 
 \paragraph{Key Takeaways from Table~\ref{tab:main}.}
 \begin{enumerate}

@@ -49,7 +49,7 @@ We implemented and verified exact offline zero-overhead QuaRot/SpinQuant `R1 + R
 
 ## 3. Released Artifacts & Reproducibility
 
-- **Technical Report PDF (5-page LaTeX):** [`paper/gguf_opkl_2bit_paper.pdf`](../paper/gguf_opkl_2bit_paper.pdf) ([LaTeX source](../paper/gguf_opkl_2bit_paper.tex))
+- **Technical Report PDF (4-page LaTeX):** [`paper/gguf_opkl_2bit_paper.pdf`](../paper/gguf_opkl_2bit_paper.pdf) ([LaTeX source](../paper/gguf_opkl_2bit_paper.tex))
 - **Hugging Face Checkpoints (Apache-2.0):** [`nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF)
   - `Qwen3-8B-GSQ-OPKL-Q2_K.gguf` (`3.056 GiB`, `3.199 bpw`)
   - `Qwen3-8B-Nagi-OPKL-IQ2_XXS.gguf` (`2.319 GiB`, `2.426 bpw`)
