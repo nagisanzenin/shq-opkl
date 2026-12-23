@@ -1,0 +1,46 @@
+{
+  "label": "ista_gsq_q2k",
+  "engine": "vllm_exact_dequant_gguf",
+  "gguf_info": {
+    "file": "qwen3-8b-Q2_K.gguf",
+    "bytes": 3281732960,
+    "gib": 3.0564,
+    "bpw": 3.199,
+    "qtypes_gib": {
+      "Q2_K": 1.528,
+      "Q3_K": 0.967,
+      "Q6_K": 0.475,
+      "Q4_K": 0.079,
+      "F32": 0.001
+    }
+  },
+  "gsm8k_acc_pct": 91.3571,
+  "gsm8k_correct": 1205,
+  "gsm8k_total": 1319,
+  "math500_acc_pct": 49.8,
+  "math500_correct": 249,
+  "math500_total": 500,
+  "avg_math_pct": 70.5785,
+  "strict_json": {
+    "n": 200.0,
+    "strict_pass_rate": 1.0,
+    "fenced_pass_rate": 1.0,
+    "parse_error_rate": 0.0,
+    "schema_error_rate": 0.0,
+    "schema_valid_pct": 100.0,
+    "fenced_valid_pct": 100.0
+  },
+  "generation_health": {
+    "mean_tokens": 307.6220901436355,
+    "p95_tokens": 768.0,
+    "infinite_loop_rate": 0.010896483407627538,
+    "repetition_loop_rate_pct": 1.0896
+  },
+  "timings_s": {
+    "dequant": 62.06,
+    "gsm8k": 28.99,
+    "math500": 27.93,
+    "json": 3.0
+  },
+  "wall_s": 167.28
+}

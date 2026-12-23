@@ -1,0 +1,26 @@
+{
+  "label": "gsq_plus_opkl_q2k",
+  "src_gguf": "qwen3-8b-Q2_K.gguf",
+  "dst_gguf": "Qwen3-8B-GSQ-OPKL-Q2_K.gguf",
+  "train_codes": true,
+  "train_norms": true,
+  "steps": 90,
+  "polish_steps": 15,
+  "init_heldout_kl": 0.111676,
+  "mid_heldout_kl": 0.10634,
+  "pre_polish_kl": 0.106818,
+  "final_heldout_kl": 0.106617,
+  "kl_reduction_pct": 4.53,
+  "total_iq_code_flips": 0,
+  "changed_quant_bytes_pct": 1.77,
+  "train_loss_start": 0.112,
+  "train_loss_end": 0.04638,
+  "train_s": 206.35,
+  "export_s": 83.74,
+  "eval": {
+    "ok": true,
+    "skipped": true,
+    "label": "gsq_plus_opkl_q2k"
+  },
+  "wall_s": 342.39
+}

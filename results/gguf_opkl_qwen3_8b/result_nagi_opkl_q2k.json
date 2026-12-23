@@ -1,0 +1,28 @@
+{
+  "label": "nagi_opkl_q2k",
+  "src_gguf": "qwen3_8b_fw_q2_k.gguf",
+  "dst_gguf": "Qwen3-8B-Nagi-OPKL-Q2_K.gguf",
+  "train_codes": true,
+  "train_norms": true,
+  "steps": 95,
+  "polish_steps": 15,
+  "init_heldout_kl": 0.180997,
+  "mid_heldout_kl": 0.171286,
+  "pre_polish_kl": 0.164808,
+  "final_heldout_kl": 0.163674,
+  "kl_reduction_pct": 9.57,
+  "total_iq_code_flips": 0,
+  "changed_quant_bytes_pct": 1.85,
+  "train_loss_start": 0.17979,
+  "train_loss_end": 0.09569,
+  "train_s": 210.61,
+  "export_s": 61.38,
+  "eval": {
+    "ok": true,
+    "label": "nagi_opkl_q2k",
+    "sample_out": "406",
+    "tokens": 4,
+    "wall_s": 108.76
+  },
+  "wall_s": 436.86
+}

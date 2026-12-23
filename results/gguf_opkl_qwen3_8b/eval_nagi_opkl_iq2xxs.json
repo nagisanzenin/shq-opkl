@@ -1,0 +1,46 @@
+{
+  "label": "nagi_opkl_iq2xxs",
+  "engine": "vllm_exact_dequant_gguf",
+  "gguf_info": {
+    "file": "Qwen3-8B-Nagi-OPKL-IQ2_XXS.gguf",
+    "bytes": 2490119168,
+    "gib": 2.3191,
+    "bpw": 2.426,
+    "qtypes_gib": {
+      "IQ2_XXS": 1.583,
+      "Q5_K": 0.398,
+      "Q2_K": 0.252,
+      "Q4_K": 0.079,
+      "F32": 0.001
+    }
+  },
+  "gsm8k_acc_pct": 80.4397,
+  "gsm8k_correct": 1061,
+  "gsm8k_total": 1319,
+  "math500_acc_pct": 37.8,
+  "math500_correct": 189,
+  "math500_total": 500,
+  "avg_math_pct": 59.1199,
+  "strict_json": {
+    "n": 200.0,
+    "strict_pass_rate": 1.0,
+    "fenced_pass_rate": 1.0,
+    "parse_error_rate": 0.0,
+    "schema_error_rate": 0.0,
+    "schema_valid_pct": 100.0,
+    "fenced_valid_pct": 100.0
+  },
+  "generation_health": {
+    "mean_tokens": 304.4616146607231,
+    "p95_tokens": 768.0,
+    "infinite_loop_rate": 0.018325903912828134,
+    "repetition_loop_rate_pct": 1.8326
+  },
+  "timings_s": {
+    "dequant": 74.84,
+    "gsm8k": 24.69,
+    "math500": 19.33,
+    "json": 2.3
+  },
+  "wall_s": 164.05
+}

@@ -3,16 +3,35 @@
 **3.125-bit Single-LUT On-Policy KL Post-Training Quantization with a real fused Triton `W3A16` GPU kernel (`3.13×` `Qwen3-8B` decode speedup, `4.93×` linear VRAM reduction) — beating 4-bit PTQ and `llama.cpp Q3_K_M` on reasoning, with `100.0%` Strict JSON compliance and a mechanistic proof of why multi-format 3-bit quantization fails at reasoning.**
 
 [![DOI](https://zenodo.org/badge/github/1507573326.svg)](https://doi.org/10.5281/zenodo.25540637)
-[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-5%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
+[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-7%20Checkpoints-FFD21E.svg)](https://huggingface.co/nagisanzeninz)
 [![Blog Post](https://img.shields.io/badge/Blog-Post--Mortem-E06D53.svg)](https://nagisanzenin.github.io/shq-opkl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-46%20Theorems%20%7C%200%20sorry-brightgreen.svg)](formal/)
-[![Release v0.3.0](https://img.shields.io/badge/Release-v0.3.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.3.0)
+[![Release v0.4.0](https://img.shields.io/badge/Release-v0.4.0-orange.svg)](https://github.com/nagisanzenin/shq-opkl/releases/tag/v0.4.0)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 
 <p align="center">
   <img src="assets/fig1_pareto_frontier.png" alt="SHq-OPKL 3.125-bit Pareto Frontier surpassing 4-bit PTQ and llama.cpp Q3_K_M" width="100%"/>
 </p>
+
+---
+
+## NEW in `v0.4.0` — Native Stock `llama.cpp` 2-Bit GGUF-OPKL (`IQ2_XXS` & `Q2_K`)
+
+Bit-exact differentiable PyTorch codecs + **`SalientRMSMomentum`** + closed-form `0.92`-hysteresis GPU 8D lattice projection + in-place binary GGUF patching (**zero format changes, zero extra bytes, zero C++ changes in `llama.cpp`** — full report in [`docs/GGUF_OPKL_2BIT_SOTA.md`](docs/GGUF_OPKL_2BIT_SOTA.md), checkpoints on [`nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF)):
+
+| `Qwen/Qwen3-8B` Stock `.gguf` (All `2,019` Greedy Prompts) | Size (`BPW`) | Held-Out KL ↓ | GSM8K (`1,319`) ↑ | MATH-500 (`500`) ↑ | **Avg Math ↑** | Strict JSON (`200`) ↑ | Loop % ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Stock llama.cpp FW IQ2_XXS` | `2.319 GiB` (`2.426`) | `0.51959` | `66.57%` (`878`) | `26.00%` (`130`) | `46.28%` | `94.50%` | `10.20%` |
+| **[`Nagi-OPKL IQ2_XXS`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF)** *(5.0m 1× H100)* | `2.319 GiB` (`2.426`) | **`0.29862` (`-42.5%`)** | **`80.44%` (`+13.87 pp`)** | **`37.80%` (`+11.80 pp`)** | **`59.12%` (`+12.84 pp`)** | **`100.00%`** | **`1.83%` (`5.6×`↓)** |
+| `Stock llama.cpp FW Q2_K` | `3.056 GiB` (`3.199`) | `0.18100` | `88.32%` (`1,165`) | `48.40%` (`242`) | `68.36%` | `100.00%` | `2.53%` |
+| `Nagi-OPKL Q2_K` *(ablation from stock)* | `3.056 GiB` (`3.199`) | `0.16367` (`-9.6%`) | `86.96%` (`1,147`) | `47.60%` (`238`) | `67.28%` | `100.00%` | `1.83%` |
+| [`ISTA-DASLab GSQ Q2_K`](https://huggingface.co/ISTA-DASLab/Qwen3-8B-GGUF-GSQ) *(04/2026 SOTA)* | `3.056 GiB` (`3.199`) | `0.11168` | `91.36%` (`1,205`) | `49.80%` (`249`) | `70.58%` | `100.00%` | `1.09%` |
+| **[`GSQ + Nagi-OPKL Q2_K`](https://huggingface.co/nagisanzeninz/Qwen3-8B-Nagi-OPKL-GGUF)** *(+3.4m 1× H100)* | `3.056 GiB` (`3.199`) | **`0.10662` (`-4.5%`)** | `91.21%` (`1,203`) | **`52.40%` (`+2.60 pp`)** | **`71.80%` (`+1.22 pp`)** | **`100.00%`** | **`0.89%`** |
+
+- **Two Bonus Engineering/Scientific Insights:**
+  1. **`SalientRMSMomentum` cures STE rounding cliffs:** Both `Lion` (`sign(m)`) and `AdamW` on STE-rounded discrete codes/sub-scales move noisy weights uniformly across `±0.5` cliffs (`Lion` flipped `318M` 8D tuples at step 32; `AdamW` caused a synchronized `10×` mean-shift spike at `step = 0.5 / lr_sub`). Per-tensor RMS-normalized momentum + `0.92` lattice hysteresis flips only the top `~1.8%` most KL-salient bytes cleanly.
+  2. **`W2A16` vs `W4A4` Rotation Paradox on `Qwen3`:** Offline exact QuaRot/SpinQuant `R1+R2` rotation (`rot_kl = 0.00155` in BF16) hurts weight-only 2-bit GGUF KL by `3.3×–3.65×` (`IQ2_XXS`: `0.520 → 1.724`; `Q2_K`: `0.181 → 0.661`) because folding `Qwen3`'s large FP32 `RMSNorm` gains into 2-bit weights destroys the FP32 outlier shield.
 
 ---
 

@@ -1,0 +1,46 @@
+{
+  "label": "stock_fw_iq2xxs",
+  "engine": "vllm_exact_dequant_gguf",
+  "gguf_info": {
+    "file": "qwen3_8b_fw_iq2_xxs.gguf",
+    "bytes": 2490119168,
+    "gib": 2.3191,
+    "bpw": 2.426,
+    "qtypes_gib": {
+      "IQ2_XXS": 1.583,
+      "Q5_K": 0.398,
+      "Q2_K": 0.252,
+      "Q4_K": 0.079,
+      "F32": 0.001
+    }
+  },
+  "gsm8k_acc_pct": 66.5656,
+  "gsm8k_correct": 878,
+  "gsm8k_total": 1319,
+  "math500_acc_pct": 26.0,
+  "math500_correct": 130,
+  "math500_total": 500,
+  "avg_math_pct": 46.2828,
+  "strict_json": {
+    "n": 200.0,
+    "strict_pass_rate": 0.945,
+    "fenced_pass_rate": 0.945,
+    "parse_error_rate": 0.0,
+    "schema_error_rate": 0.055,
+    "schema_valid_pct": 94.5,
+    "fenced_valid_pct": 94.5
+  },
+  "generation_health": {
+    "mean_tokens": 345.54581475978205,
+    "p95_tokens": 768.0,
+    "infinite_loop_rate": 0.1020307082714215,
+    "repetition_loop_rate_pct": 10.2031
+  },
+  "timings_s": {
+    "dequant": 73.03,
+    "gsm8k": 25.22,
+    "math500": 21.62,
+    "json": 3.84
+  },
+  "wall_s": 146.03
+}

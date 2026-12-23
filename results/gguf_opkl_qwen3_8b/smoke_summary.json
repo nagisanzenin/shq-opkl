@@ -1,0 +1,22 @@
+{
+  "gsq_plus_opkl_q2k": {
+    "ok": true,
+    "label": "gsq_plus_opkl_q2k",
+    "sample_out": "391",
+    "tokens": 4,
+    "wall_s": 5.39,
+    "gguf_info": {
+      "file": "Qwen3-8B-GSQ-OPKL-Q2_K.gguf",
+      "bytes": 3281732960,
+      "gib": 3.0564,
+      "bpw": 3.199,
+      "qtypes_gib": {
+        "Q2_K": 1.528,
+        "Q3_K": 0.967,
+        "Q6_K": 0.475,
+        "Q4_K": 0.079,
+        "F32": 0.001
+      }
+    }
+  }
+}
